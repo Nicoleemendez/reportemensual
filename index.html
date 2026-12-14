@@ -39,7 +39,7 @@
     import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // Configuración Firebase proporcionada
+    // Configuración Firebase
     const firebaseConfig = {
       apiKey: "AIzaSyDsLh1y1ZeL_V14xLcV1qihcoJWJ68B7yQ",
       authDomain: "informe-mensual-e9c87.firebaseapp.com",
@@ -243,8 +243,8 @@
         { id: 'log-1', timestamp: '14 Dic 2026, 15:30', actor: 'Carlos Andreü', action: 'Inicio de sistema', detail: 'Portal Web ANDREÜ conectado a Firebase.' }
       ],
       currentUserId: null,
-      loginEmail: 'director@andreuadmin.cl',
-      loginPassword: '123',
+      loginEmail: '',
+      loginPassword: '',
       loginError: '',
       selectedCommunityId: 'com-1',
       selectedYear: 2026,
@@ -253,11 +253,10 @@
       customLogoUrl: null,
       toast: null,
       editingUserModal: null, // null | { isNew: boolean, data: object }
-      userToDelete: null,
       communityModal: null // null | { isNew: boolean, data: object }
     };
 
-    let seeded = { users: false, communities: false };
+    const seeded = { users: false, communities: false };
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -297,7 +296,7 @@
       `;
     }
 
-    // Persistencia Firestore (Regla 1: /artifacts/{appId}/public/data/...)
+    // Persistencia Firestore
     async function saveUserCloud(u) {
       if (!state.firebaseUser) return;
       try {
@@ -367,7 +366,6 @@
       render();
     }
 
-    // Exportar JSON descargable desde el navegador
     function downloadJsonBackup() {
       const payload = {
         exportedAt: new Date().toISOString(),
@@ -388,50 +386,62 @@
       showToast('Archivo JSON descargado correctamente.');
     }
 
+    function downloadWebHtml() {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'portal_web_andreu.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Archivo Web (portal_web_andreu.html) descargado.');
+    }
+
     // Gráficos SVG
-    function buildMorosidadSvg(comm, year, selectedMonth, heightClass = 'h-36') {
+    function buildMorosidadSvg(comm, year, selectedMonth, heightClass = 'h-32') {
       const rec = getMonthRecord(comm, year, selectedMonth);
       const base = Number(rec.morosidadPercent) || 0;
-      const points = MONTHS.map((m, idx) => {
+      const pts = MONTHS.map((m, idx) => {
         const saved = comm?.records?.[`${year}-${idx}`];
         if (saved && typeof saved.morosidadPercent === 'number') return { month: m, val: saved.morosidadPercent, idx };
         if (idx === selectedMonth) return { month: m, val: base, idx };
-        const calc = Math.max(1.2, Number((base + (idx - selectedMonth) * -0.25).toFixed(1)));
-        return { month: m, val: idx <= selectedMonth ? calc : null, idx };
+        const offset = (idx - selectedMonth) * -0.25;
+        return { month: m, val: idx <= selectedMonth ? Math.max(1.2, Number((base + offset).toFixed(1))) : null, idx };
       });
-      const valid = points.filter(p => p.val !== null);
-      const maxVal = Math.max(15, ...valid.map(p => p.val)) * 1.15;
-      const w = 460, h = 140, pL = 30, pR = 14, pT = 14, pB = 24;
-      const plotW = w - pL - pR, plotH = h - pT - pB;
+
+      const valid = pts.filter(p => p.val !== null);
+      const maxVal = Math.max(15, ...(valid.length ? valid.map(v => v.val) : [10])) * 1.15;
+      const w = 460, h = 135, padL = 28, padR = 12, padT = 14, padB = 22;
+      const plotW = w - padL - padR, plotH = h - padT - padB;
 
       const coords = valid.map(p => ({
         ...p,
-        x: pL + (p.idx / 11) * plotW,
-        y: pT + plotH - (p.val / maxVal) * plotH
+        x: padL + (p.idx / 11) * plotW,
+        y: padT + plotH - (p.val / maxVal) * plotH
       }));
+
       const linePath = coords.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(' ');
-      const areaPath = coords.length ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(pT + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(pT + plotH).toFixed(1)} Z` : '';
+      const areaPath = coords.length
+        ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${padT + plotH} L ${coords[0].x.toFixed(1)} ${padT + plotH} Z`
+        : '';
 
       return `
         <div class="${heightClass} w-full">
           <svg viewBox="0 0 ${w} ${h}" class="w-full h-full overflow-visible">
-            <defs>
-              <linearGradient id="mGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#539EB0" stop-opacity="0.35" />
-                <stop offset="100%" stop-color="#539EB0" stop-opacity="0.02" />
-              </linearGradient>
-            </defs>
             ${[0, 0.5, 1].map(t => {
-              const y = pT + plotH * (1 - t);
-              return `<line x1="${pL}" y1="${y}" x2="${w - pR}" y2="${y}" stroke="#E2E8F0" stroke-dasharray="3 3" />
-                      <text x="${pL - 5}" y="${y + 3}" text-anchor="end" font-size="9" fill="#64748B">${Math.round(maxVal * t)}%</text>`;
+              const y = padT + plotH * (1 - t);
+              return `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="#E2E8F0" stroke-dasharray="3 3" />
+                      <text x="${padL - 4}" y="${y + 3}" text-anchor="end" font-size="9" fill="#64748B">${Math.round(maxVal * t)}%</text>`;
             }).join('')}
-            ${points.map(p => {
-              const x = pL + (p.idx / 11) * plotW;
-              return `<text x="${x}" y="${h - 6}" text-anchor="middle" font-size="9.5" font-weight="${p.idx === selectedMonth ? '700' : '500'}" fill="${p.idx === selectedMonth ? '#236B88' : '#64748B'}">${p.month}</text>`;
+            ${pts.map(p => {
+              const x = padL + (p.idx / 11) * plotW;
+              return `<text x="${x}" y="${h - 5}" text-anchor="middle" font-size="9" font-weight="${p.idx === selectedMonth ? '700' : '500'}" fill="${p.idx === selectedMonth ? '#236B88' : '#64748B'}">${p.month}</text>`;
             }).join('')}
-            ${areaPath ? `<path d="${areaPath}" fill="url(#mGrad)" />` : ''}
-            ${linePath ? `<path d="${linePath}" fill="none" stroke="#236B88" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />` : ''}
+            ${areaPath ? `<path d="${areaPath}" fill="rgba(83,158,176,0.18)" />` : ''}
+            ${linePath ? `<path d="${linePath}" fill="none" stroke="#236B88" stroke-width="2.5" stroke-linecap="round" />` : ''}
             ${coords.map(pt => `
               <circle cx="${pt.x}" cy="${pt.y}" r="${pt.idx === selectedMonth ? 4.5 : 3}" fill="${pt.idx === selectedMonth ? '#236B88' : '#539EB0'}" stroke="#fff" stroke-width="1.5" />
               ${pt.idx === selectedMonth ? `<text x="${pt.x}" y="${pt.y - 8}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#236B88">${pt.val}%</text>` : ''}
@@ -441,21 +451,21 @@
       `;
     }
 
-    function buildDonutSvg(areas, total) {
-      const r = 54, circ = 2 * Math.PI * r;
-      let cum = 0;
-      const slices = total > 0 ? areas.map((a, i) => {
-        const frac = a.uses / total;
-        const dash = `${frac * circ} ${circ}`;
-        const offset = -cum * circ;
-        cum += frac;
-        return `<circle cx="80" cy="80" r="${r}" fill="none" stroke="${PIE_COLORS[i % PIE_COLORS.length]}" stroke-width="22" stroke-dasharray="${dash}" stroke-dashoffset="${offset}" transform="rotate(-90 80 80)" />`;
-      }).join('') : '';
+    function buildDonutSvg(items, total) {
+      const r = 52;
+      const circ = 2 * Math.PI * r;
+      let acc = 0;
       return `
-        <div class="h-52 w-full flex items-center justify-center">
-          <svg viewBox="0 0 160 160" class="w-48 h-48">
+        <div class="h-48 w-full flex items-center justify-center">
+          <svg viewBox="0 0 160 160" class="w-44 h-44">
             <circle cx="80" cy="80" r="${r}" fill="none" stroke="#E2E8F0" stroke-width="22" />
-            ${slices}
+            ${total > 0 ? items.map((item, idx) => {
+              const frac = item.uses / total;
+              const dash = `${frac * circ} ${circ}`;
+              const offset = -acc * circ;
+              acc += frac;
+              return `<circle cx="80" cy="80" r="${r}" fill="none" stroke="${PIE_COLORS[idx % PIE_COLORS.length]}" stroke-width="22" stroke-dasharray="${dash}" stroke-dashoffset="${offset}" transform="rotate(-90 80 80)" />`;
+            }).join('') : ''}
             <text x="80" y="76" text-anchor="middle" font-size="18" font-weight="800" fill="#236B88">${total}</text>
             <text x="80" y="92" text-anchor="middle" font-size="9.5" font-weight="600" fill="#64748B">usos totales</text>
           </svg>
@@ -463,7 +473,7 @@
       `;
     }
 
-    // Renderizado principal de la interfaz
+    // Renderizador Principal
     function render() {
       const root = document.getElementById('app');
       const currentUser = getCurrentUser();
@@ -475,7 +485,7 @@
         </div>
       ` : '';
 
-      // PANTALLA DE LOGIN
+      // 1. PANTALLA DE LOGIN
       if (!currentUser) {
         root.innerHTML = `
           ${toastHtml}
@@ -487,11 +497,11 @@
                     ${getAndreuLogoSvg('h-12 sm:h-14')}
                   </div>
                   <div class="flex flex-wrap items-center gap-2 mt-6">
-                    <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider bg-white/15 px-3 py-1 rounded-full">
-                      Portal Corporativo de Gestión
+                    <span class="text-xs font-bold uppercase tracking-wider bg-white/15 px-3 py-1 rounded-full">
+                      Portal Corporativo Web
                     </span>
-                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full ${state.cloudStatus === 'connected' ? 'bg-emerald-500/25 text-emerald-100' : 'bg-white/15 text-teal-100'}">
-                      ${state.cloudStatus === 'connected' ? '● Firebase Conectado' : '○ Sincronizando...'}
+                    <span class="text-xs font-semibold px-3 py-1 rounded-full ${state.cloudStatus === 'connected' ? 'bg-emerald-500/25 text-emerald-100' : 'bg-white/15 text-teal-100'}">
+                      ${state.cloudStatus === 'connected' ? '☁ Firebase Conectado' : '☁ Conectando Nube...'}
                     </span>
                   </div>
                   <h1 class="text-2xl sm:text-3xl font-extrabold mt-3 leading-tight">
@@ -502,34 +512,43 @@
                   </p>
                 </div>
                 <div class="mt-8 pt-6 border-t border-white/20 text-xs text-teal-100/90">
-                  Sincronización en tiempo real • Proyecto: ${firebaseConfig.projectId}
+                  Sincronización en tiempo real • Proyecto Firebase: ${firebaseConfig.projectId}
                 </div>
               </div>
 
               <div class="lg:col-span-6 p-7 sm:p-10 flex flex-col justify-center">
                 <div class="max-w-md w-full mx-auto">
-                  <div class="text-[#236B88] font-bold text-sm mb-2">Autenticación Segura</div>
-                  <h2 class="text-2xl font-extrabold text-slate-900">Iniciar Sesión</h2>
+                  <span class="text-xs font-bold uppercase text-[#236B88]">Autenticación Segura</span>
+                  <h2 class="text-2xl font-extrabold text-slate-900 mt-1">Iniciar Sesión</h2>
                   <p class="text-sm text-slate-500 mt-1">
                     Ingresa con tu correo asignado por la administración para acceder a tus comunidades.
                   </p>
-                  ${state.loginError ? `<div class="mt-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">${escapeHtml(state.loginError)}</div>` : ''}
+
+                  ${state.loginError ? `
+                    <div class="mt-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+                      ${escapeHtml(state.loginError)}
+                    </div>
+                  ` : ''}
+
                   <form id="loginForm" class="mt-6 space-y-4">
                     <div>
                       <label class="block text-xs font-bold text-slate-700 mb-1.5">Correo Electrónico</label>
-                      <input type="email" id="loginEmailInput" required value="${escapeHtml(state.loginEmail)}" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#539EB0]" />
+                      <input type="email" id="loginEmailInput" required value="${escapeHtml(state.loginEmail)}" placeholder="usuario@andreuadmin.cl" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#539EB0]" />
                     </div>
                     <div>
                       <label class="block text-xs font-bold text-slate-700 mb-1.5">Contraseña</label>
-                      <input type="password" id="loginPasswordInput" required value="${escapeHtml(state.loginPassword)}" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#539EB0]" />
+                      <input type="password" id="loginPassInput" required value="${escapeHtml(state.loginPassword)}" placeholder="••••••••" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#539EB0]" />
                     </div>
                     <button type="submit" class="w-full bg-[#236B88] hover:bg-[#1b546b] text-white font-bold text-sm py-3 rounded-xl shadow-md transition">
                       Ingresar al Portal ANDREÜ
                     </button>
                   </form>
-                  <div class="mt-6 pt-5 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between">
-                    <span>Usuarios registrados: ${state.users.length}</span>
-                    <span>Comunidades activas: ${state.communities.length}</span>
+
+                  <div class="mt-6 pt-5 border-t border-slate-100 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
+                    <span>Usuarios: ${state.users.length} • Comunidades: ${state.communities.length}</span>
+                    <button type="button" id="btnLoginDownloadWeb" class="inline-flex items-center gap-1.5 text-[#236B88] hover:text-[#1b546b] font-bold bg-[#539EB0]/15 hover:bg-[#539EB0]/25 px-3 py-1.5 rounded-lg transition">
+                      ⬇ Descargar Web (.html)
+                    </button>
                   </div>
                 </div>
               </div>
@@ -540,15 +559,18 @@
           </div>
         `;
 
+        const btnLoginDownloadWeb = document.getElementById('btnLoginDownloadWeb');
+        if (btnLoginDownloadWeb) btnLoginDownloadWeb.onclick = downloadWebHtml;
+
         document.getElementById('loginForm').onsubmit = (e) => {
           e.preventDefault();
           const email = document.getElementById('loginEmailInput').value.trim().toLowerCase();
-          const pass = document.getElementById('loginPasswordInput').value;
+          const pass = document.getElementById('loginPassInput').value;
           state.loginEmail = email;
           state.loginPassword = pass;
           const found = state.users.find(u => u.email.toLowerCase() === email);
           if (!found) {
-            state.loginError = 'No existe un usuario registrado con ese correo.';
+            state.loginError = 'No existe un usuario registrado con ese correo electrónico.';
             render();
             return;
           }
@@ -558,7 +580,7 @@
             return;
           }
           if (found.status === 'suspended') {
-            state.loginError = 'Cuenta suspendida. Contacta al Super Administrador.';
+            state.loginError = 'Esta cuenta está suspendida.';
             render();
             return;
           }
@@ -568,37 +590,37 @@
           if (allowed.length) state.selectedCommunityId = allowed[0].id;
           state.activeMode = (!found.permissions.editMonthlyData && !found.permissions.editMaintenance) ? 'report' : 'editor';
           showToast(`Bienvenido/a, ${found.name}`);
+          render();
         };
         return;
       }
 
-      // DATOS PARA USUARIO AUTENTICADO
+      // 2. VISTA AUTENTICADA
       const accessibleComms = getAccessibleCommunities();
       const comm = getCurrentCommunity();
       const rec = getMonthRecord(comm, state.selectedYear, state.selectedMonth);
+      const roleInfo = ROLE_PRESETS[currentUser.role] || ROLE_PRESETS.community_admin;
       const canManageUsers = Boolean(currentUser.permissions?.manageUsers);
       const canEditMonthly = Boolean(currentUser.permissions?.editMonthlyData);
       const canEditMaint = Boolean(currentUser.permissions?.editMaintenance);
       const canExport = Boolean(currentUser.permissions?.exportReports);
 
-      // Estadísticas de mantención
+      // Cálculos KPIs
       let monthOk = 0, monthPlanned = 0;
-      (comm.maintenanceSchedule || []).forEach(row => {
-        const st = row.months[state.selectedMonth];
+      (comm.maintenanceSchedule || []).forEach(r => {
+        const st = r.months[state.selectedMonth];
         if (st === 'ok') { monthOk++; monthPlanned++; }
         else if (st === 'no' || st === 'prog') { monthPlanned++; }
       });
       const monthRate = monthPlanned > 0 ? Math.round((monthOk / monthPlanned) * 100) : 100;
 
-      // Estadísticas de multas
       const totalFines = (rec.fines || []).reduce((a, b) => a + b.count, 0);
+      const finesIncidence = Number(((totalFines / (comm.units || 100)) * 100).toFixed(1));
       const finesList = [...(rec.fines || [])].sort((a, b) => b.count - a.count).map(f => ({
         ...f,
         pct: totalFines > 0 ? Number(((f.count / totalFines) * 100).toFixed(1)) : 0
       }));
-      const finesIncidence = Number(((totalFines / (comm.units || 100)) * 100).toFixed(1));
 
-      // Estadísticas espacios comunes
       const totalUses = (rec.commonAreas || []).reduce((a, b) => a + b.uses, 0);
       const areasList = [...(rec.commonAreas || [])].sort((a, b) => b.uses - a.uses).map(a => ({
         ...a,
@@ -606,9 +628,9 @@
       }));
       const topSpace = areasList[0] || null;
 
-      const mailtoHref = `mailto:${encodeURIComponent(comm.email)}?subject=${encodeURIComponent(`Requerimiento Residente - ${comm.name} (${FULL_MONTHS[state.selectedMonth]} ${state.selectedYear})`)}&body=${encodeURIComponent(`Estimada Administración ANDREÜ (${comm.name}),\n\nIngreso el siguiente requerimiento o consulta:\n\n- Unidad / Depto:\n- Nombre:\n- Detalle:\n\nAtentamente.`)}`;
+      const mailtoHref = `mailto:${comm.email}?subject=${encodeURIComponent(`Requerimiento Residente - ${comm.name} (${FULL_MONTHS[state.selectedMonth]} ${state.selectedYear})`)}&body=${encodeURIComponent(`Estimada Administración ANDREÜ (${comm.name}),\n\nIngreso el siguiente requerimiento respecto al informe de ${FULL_MONTHS[state.selectedMonth]} ${state.selectedYear}:\n\n- Unidad / Depto:\n- Nombre:\n- Detalle:\n\nAtentamente.`)}`;
 
-      // HEADER SUPERIOR
+      // HEADER CORPORATIVO
       const headerHtml = `
         <header class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
           <div class="bg-[#236B88] text-white text-xs">
@@ -616,16 +638,17 @@
               <div class="flex items-center gap-2.5">
                 <span class="inline-flex items-center gap-1.5 font-semibold">
                   <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                  Sesión activa: <strong>${escapeHtml(currentUser.name)}</strong>
+                  Sesión: <strong>${escapeHtml(currentUser.name)}</strong>
                 </span>
-                <span class="px-2 py-0.5 rounded-full bg-white/15 text-[11px] font-bold">
-                  ${ROLE_PRESETS[currentUser.role]?.shortLabel || 'Usuario'}
-                </span>
+                <span class="px-2 py-0.5 rounded-full bg-white/15 text-[11px] font-bold">${roleInfo.shortLabel}</span>
               </div>
               <div class="flex items-center gap-2.5">
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${state.cloudStatus === 'connected' ? 'bg-emerald-500/20 text-emerald-200' : 'bg-white/15 text-teal-100'}">
                   ${state.cloudStatus === 'connected' ? '☁ Nube Sincronizada' : '☁ Conectando...'}
                 </span>
+                <button type="button" id="btnDownloadWeb" class="bg-emerald-500/25 hover:bg-emerald-500/40 text-emerald-100 font-semibold px-2.5 py-1 rounded-lg transition">
+                  ⬇ Descargar Web (.html)
+                </button>
                 <button type="button" id="btnDownloadJson" class="bg-white/15 hover:bg-white/25 text-white font-semibold px-2.5 py-1 rounded-lg transition">
                   ⬇ Respaldo JSON
                 </button>
@@ -1164,19 +1187,31 @@
       const btnLogout = document.getElementById('btnLogout');
       if (btnLogout) btnLogout.onclick = () => { state.currentUserId = null; render(); };
 
+      const btnDownloadWeb = document.getElementById('btnDownloadWeb');
+      if (btnDownloadWeb) btnDownloadWeb.onclick = downloadWebHtml;
+
       const btnDownloadJson = document.getElementById('btnDownloadJson');
       if (btnDownloadJson) btnDownloadJson.onclick = downloadJsonBackup;
 
-      const logoFileInput = document.getElementById('logoFileInput');
-      if (logoFileInput) {
-        logoFileInput.onchange = (e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = () => { state.customLogoUrl = reader.result; showToast('Logo actualizado.'); };
-          reader.readAsDataURL(file);
+      const btnPrintPdf = document.getElementById('btnPrintPdf');
+      if (btnPrintPdf) btnPrintPdf.onclick = () => {
+        state.activeMode = 'report';
+        render();
+        setTimeout(() => window.print(), 200);
+      };
+
+      const logoInput = document.getElementById('logoFileInput');
+      if (logoInput) logoInput.onchange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          state.customLogoUrl = reader.result;
+          showToast('Logotipo actualizado.');
+          render();
         };
-      }
+        reader.readAsDataURL(file);
+      };
 
       const commSelect = document.getElementById('commSelect');
       if (commSelect) commSelect.onchange = (e) => { state.selectedCommunityId = e.target.value; render(); };
@@ -1194,9 +1229,6 @@
       const btnGoReport = document.getElementById('btnGoReport');
       if (btnGoReport) btnGoReport.onclick = () => { state.activeMode = 'report'; render(); };
 
-      const btnPrintPdf = document.getElementById('btnPrintPdf');
-      if (btnPrintPdf) btnPrintPdf.onclick = () => { state.activeMode = 'report'; render(); setTimeout(() => window.print(), 200); };
-
       // Mantenciones
       document.querySelectorAll('.maint-cell').forEach(btn => {
         btn.onclick = () => {
@@ -1205,119 +1237,128 @@
           const order = ['ok', 'no', 'prog', ''];
           const comm = getCurrentCommunity();
           const row = comm.maintenanceSchedule.find(r => r.id === rowId);
-          if (!row) return;
-          const cur = row.months[mIdx] || '';
-          row.months[mIdx] = order[(order.indexOf(cur) + 1) % order.length];
-          saveCommunityCloud(comm);
-          render();
+          if (row) {
+            const cur = row.months[mIdx] || '';
+            row.months[mIdx] = order[(order.indexOf(cur) + 1) % order.length];
+            saveCommunityCloud(comm);
+            render();
+          }
         };
       });
 
       const addMaintForm = document.getElementById('addMaintForm');
-      if (addMaintForm) {
-        addMaintForm.onsubmit = (e) => {
-          e.preventDefault();
-          const val = document.getElementById('newMaintInput').value.trim();
-          if (!val) return;
-          const comm = getCurrentCommunity();
-          comm.maintenanceSchedule.push({ id: `m-${Date.now()}`, name: val, months: Array(12).fill('prog') });
-          saveCommunityCloud(comm);
-          showToast('Ítem agregado.');
-        };
-      }
+      if (addMaintForm) addMaintForm.onsubmit = (e) => {
+        e.preventDefault();
+        const val = document.getElementById('newMaintInput').value.trim();
+        if (!val) return;
+        const comm = getCurrentCommunity();
+        comm.maintenanceSchedule.push({ id: `m-${Date.now()}`, name: val, months: Array(12).fill('prog') });
+        saveCommunityCloud(comm);
+        showToast('Ítem agregado al cronograma.');
+        render();
+      };
 
       // Novedades
       const addNewsForm = document.getElementById('addNewsForm');
-      if (addNewsForm) {
-        addNewsForm.onsubmit = (e) => {
-          e.preventDefault();
-          const title = document.getElementById('newsTitleInput').value.trim();
-          if (!title) return;
-          const category = document.getElementById('newsCatInput').value;
-          const detail = document.getElementById('newsDetailInput').value.trim();
-          updateMonthRecord(r => ({
-            ...r,
-            news: [...(r.news || []), { id: `n-${Date.now()}`, title, category, detail }]
-          }));
-          showToast('Novedad agregada.');
-        };
-      }
+      if (addNewsForm) addNewsForm.onsubmit = (e) => {
+        e.preventDefault();
+        const title = document.getElementById('newsTitleInput').value.trim();
+        if (!title) return;
+        const category = document.getElementById('newsCatInput').value;
+        const detail = document.getElementById('newsDetailInput').value.trim();
+        updateMonthRecord(prev => ({
+          ...prev,
+          news: [...(prev.news || []), { id: `n-${Date.now()}`, title, category, detail }]
+        }));
+      };
 
       document.querySelectorAll('.btn-del-news').forEach(btn => {
         btn.onclick = () => {
           const id = btn.dataset.delNews;
-          updateMonthRecord(r => ({ ...r, news: (r.news || []).filter(n => n.id !== id) }));
+          updateMonthRecord(prev => ({ ...prev, news: (prev.news || []).filter(n => n.id !== id) }));
         };
       });
 
-      // Normativa Ley 21.442
+      // Ley 21.442
       document.querySelectorAll('.btn-toggle-law').forEach(btn => {
         btn.onclick = () => {
-          const lawId = btn.dataset.lawId;
-          updateMonthRecord(r => {
-            const exists = (r.selectedLaws || []).includes(lawId);
-            return {
-              ...r,
-              selectedLaws: exists ? r.selectedLaws.filter(x => x !== lawId) : [...(r.selectedLaws || []), lawId]
-            };
+          const id = btn.dataset.lawId;
+          updateMonthRecord(prev => {
+            const list = prev.selectedLaws || [];
+            return { ...prev, selectedLaws: list.includes(id) ? list.filter(x => x !== id) : [...list, id] };
           });
         };
       });
 
       const customLawTextarea = document.getElementById('customLawTextarea');
-      if (customLawTextarea) {
-        customLawTextarea.onchange = (e) => updateMonthRecord({ customLawNote: e.target.value });
-      }
+      if (customLawTextarea) customLawTextarea.onchange = (e) => {
+        updateMonthRecord({ customLawNote: e.target.value });
+      };
 
       // Multas
       const addFineForm = document.getElementById('addFineForm');
-      if (addFineForm) {
-        addFineForm.onsubmit = (e) => {
-          e.preventDefault();
-          const reason = document.getElementById('fineReasonInput').value.trim();
-          const count = Number(document.getElementById('fineCountInput').value) || 1;
-          if (!reason) return;
-          updateMonthRecord(r => ({ ...r, fines: [...(r.fines || []), { id: `f-${Date.now()}`, reason, count }] }));
-          showToast('Multa registrada.');
-        };
-      }
+      if (addFineForm) addFineForm.onsubmit = (e) => {
+        e.preventDefault();
+        const reason = document.getElementById('fineReasonInput').value.trim();
+        const count = Number(document.getElementById('fineCountInput').value) || 1;
+        if (!reason) return;
+        updateMonthRecord(prev => ({
+          ...prev,
+          fines: [...(prev.fines || []), { id: `f-${Date.now()}`, reason, count }]
+        }));
+      };
 
       // Morosidad
       const morosidadInput = document.getElementById('morosidadInput');
-      if (morosidadInput) morosidadInput.onchange = (e) => updateMonthRecord({ morosidadPercent: Number(e.target.value) || 0 });
+      if (morosidadInput) morosidadInput.onchange = (e) => {
+        updateMonthRecord({ morosidadPercent: Number(e.target.value) || 0 });
+      };
+
       const prevMorosidadInput = document.getElementById('prevMorosidadInput');
-      if (prevMorosidadInput) prevMorosidadInput.onchange = (e) => updateMonthRecord({ previousMorosidadPercent: Number(e.target.value) || 0 });
+      if (prevMorosidadInput) prevMorosidadInput.onchange = (e) => {
+        updateMonthRecord({ previousMorosidadPercent: Number(e.target.value) || 0 });
+      };
 
-      // Espacios comunes
+      // Espacios Comunes
       const addAreaForm = document.getElementById('addAreaForm');
-      if (addAreaForm) {
-        addAreaForm.onsubmit = (e) => {
-          e.preventDefault();
-          const name = document.getElementById('areaNameInput').value.trim();
-          const uses = Number(document.getElementById('areaUsesInput').value) || 0;
-          if (!name) return;
-          updateMonthRecord(r => ({ ...r, commonAreas: [...(r.commonAreas || []), { id: `ca-${Date.now()}`, name, uses }] }));
-          showToast('Espacio común agregado.');
-        };
-      }
+      if (addAreaForm) addAreaForm.onsubmit = (e) => {
+        e.preventDefault();
+        const name = document.getElementById('areaNameInput').value.trim();
+        const uses = Number(document.getElementById('areaUsesInput').value) || 0;
+        if (!name) return;
+        updateMonthRecord(prev => ({
+          ...prev,
+          commonAreas: [...(prev.commonAreas || []), { id: `ca-${Date.now()}`, name, uses }]
+        }));
+      };
 
-      // Modal Usuarios
+      // Usuarios (Modal Asignar / Modificar / Eliminar)
       const btnOpenNewUser = document.getElementById('btnOpenNewUser');
-      if (btnOpenNewUser) {
-        btnOpenNewUser.onclick = () => {
-          state.editingUserModal = {
-            isNew: true,
-            data: { name: '', email: '', position: 'Administrador', password: '123', role: 'community_admin', status: 'active', assignedCommunities: [state.communities[0]?.id].filter(Boolean) }
-          };
-          render();
+      if (btnOpenNewUser) btnOpenNewUser.onclick = () => {
+        state.editingUserModal = {
+          isNew: true,
+          data: {
+            id: `usr-${Date.now()}`,
+            name: '',
+            email: '',
+            password: '123',
+            position: 'Administrador de Comunidad',
+            role: 'community_admin',
+            status: 'active',
+            allCommunities: false,
+            assignedCommunities: [state.communities[0]?.id].filter(Boolean),
+            permissions: { ...ROLE_PRESETS.community_admin.defaultPermissions },
+            lastAccess: 'Nuevo usuario'
+          }
         };
-      }
+        render();
+      };
 
       document.querySelectorAll('.btn-edit-user').forEach(btn => {
         btn.onclick = () => {
           const u = state.users.find(x => x.id === btn.dataset.editUser);
           if (u) {
-            state.editingUserModal = { isNew: false, data: JSON.parse(JSON.stringify(u)) };
+            state.editingUserModal = { isNew: false, data: { ...u, assignedCommunities: [...u.assignedCommunities] } };
             render();
           }
         };
@@ -1326,10 +1367,14 @@
       document.querySelectorAll('.btn-del-user').forEach(btn => {
         btn.onclick = () => {
           const id = btn.dataset.delUser;
-          if (id === state.currentUserId) { showToast('No puedes eliminar tu propia sesión.'); return; }
-          state.users = state.users.filter(x => x.id !== id);
+          if (id === state.currentUserId) {
+            showToast('No puedes eliminar tu propia sesión.');
+            return;
+          }
+          state.users = state.users.filter(u => u.id !== id);
           deleteUserCloud(id);
           showToast('Usuario eliminado.');
+          render();
         };
       });
 
@@ -1337,94 +1382,87 @@
       if (btnCancelUserModal) btnCancelUserModal.onclick = () => { state.editingUserModal = null; render(); };
 
       const saveUserForm = document.getElementById('saveUserForm');
-      if (saveUserForm) {
-        saveUserForm.onsubmit = (e) => {
-          e.preventDefault();
-          const role = document.getElementById('uRole').value;
-          const assigned = Array.from(document.querySelectorAll('input[name="uComms"]:checked')).map(el => el.value);
-          const payload = {
-            id: state.editingUserModal.isNew ? `usr-${Date.now()}` : state.editingUserModal.data.id,
-            name: document.getElementById('uName').value.trim(),
-            email: document.getElementById('uEmail').value.trim().toLowerCase(),
-            position: document.getElementById('uPos').value.trim(),
-            password: document.getElementById('uPass').value,
-            role,
-            status: document.getElementById('uStatus').value,
-            allCommunities: role === 'super_admin',
-            assignedCommunities: role === 'super_admin' ? state.communities.map(c => c.id) : assigned,
-            permissions: { ...ROLE_PRESETS[role].defaultPermissions },
-            lastAccess: 'Actualizado'
-          };
-          if (state.editingUserModal.isNew) {
-            state.users.push(payload);
-          } else {
-            state.users = state.users.map(u => u.id === payload.id ? payload : u);
-          }
-          saveUserCloud(payload);
-          state.editingUserModal = null;
-          showToast('Usuario guardado correctamente.');
+      if (saveUserForm) saveUserForm.onsubmit = (e) => {
+        e.preventDefault();
+        const role = document.getElementById('uRole').value;
+        const checkedComms = Array.from(document.querySelectorAll('input[name="uComms"]:checked')).map(el => el.value);
+        const updated = {
+          ...state.editingUserModal.data,
+          name: document.getElementById('uName').value.trim(),
+          email: document.getElementById('uEmail').value.trim().toLowerCase(),
+          position: document.getElementById('uPos').value.trim(),
+          password: document.getElementById('uPass').value,
+          role,
+          status: document.getElementById('uStatus').value,
+          allCommunities: role === 'super_admin',
+          assignedCommunities: role === 'super_admin' ? state.communities.map(c => c.id) : checkedComms,
+          permissions: { ...ROLE_PRESETS[role].defaultPermissions }
         };
-      }
+        if (state.editingUserModal.isNew) {
+          state.users.push(updated);
+        } else {
+          state.users = state.users.map(u => u.id === updated.id ? updated : u);
+        }
+        saveUserCloud(updated);
+        state.editingUserModal = null;
+        showToast('Usuario guardado y sincronizado.');
+        render();
+      };
 
-      // Modal Comunidades
-      const btnEditComm = document.getElementById('btnEditComm');
-      if (btnEditComm) {
-        btnEditComm.onclick = () => {
-          state.communityModal = { isNew: false, data: JSON.parse(JSON.stringify(getCurrentCommunity())) };
-          render();
-        };
-      }
+      // Modal Comunidad
       const btnNewComm = document.getElementById('btnNewComm');
-      if (btnNewComm) {
-        btnNewComm.onclick = () => {
-          state.communityModal = { isNew: true, data: { name: '', address: '', units: 100, email: 'administracion@andreuadmin.cl' } };
-          render();
+      if (btnNewComm) btnNewComm.onclick = () => {
+        state.communityModal = {
+          isNew: true,
+          data: { id: `com-${Date.now()}`, name: '', address: '', units: 100, email: 'administracion@andreuadmin.cl' }
         };
-      }
+        render();
+      };
+
+      const btnEditComm = document.getElementById('btnEditComm');
+      if (btnEditComm) btnEditComm.onclick = () => {
+        const c = getCurrentCommunity();
+        state.communityModal = { isNew: false, data: { ...c } };
+        render();
+      };
+
       const btnCancelCommModal = document.getElementById('btnCancelCommModal');
       if (btnCancelCommModal) btnCancelCommModal.onclick = () => { state.communityModal = null; render(); };
 
       const saveCommForm = document.getElementById('saveCommForm');
-      if (saveCommForm) {
-        saveCommForm.onsubmit = (e) => {
-          e.preventDefault();
-          if (state.communityModal.isNew) {
-            const newC = {
-              id: `com-${Date.now()}`,
-              name: document.getElementById('cName').value.trim(),
-              address: document.getElementById('cAddr').value.trim(),
-              units: Number(document.getElementById('cUnits').value) || 80,
-              email: document.getElementById('cEmail').value.trim(),
-              maintenanceSchedule: JSON.parse(JSON.stringify(INITIAL_COMMUNITIES[0].maintenanceSchedule)),
-              records: {}
-            };
-            state.communities.push(newC);
-            state.selectedCommunityId = newC.id;
-            saveCommunityCloud(newC);
-          } else {
-            const c = getCurrentCommunity();
-            c.name = document.getElementById('cName').value.trim();
-            c.address = document.getElementById('cAddr').value.trim();
-            c.units = Number(document.getElementById('cUnits').value) || 80;
-            c.email = document.getElementById('cEmail').value.trim();
-            saveCommunityCloud(c);
-          }
-          state.communityModal = null;
-          showToast('Comunidad guardada.');
+      if (saveCommForm) saveCommForm.onsubmit = (e) => {
+        e.preventDefault();
+        const cData = {
+          ...state.communityModal.data,
+          name: document.getElementById('cName').value.trim(),
+          address: document.getElementById('cAddr').value.trim(),
+          units: Number(document.getElementById('cUnits').value) || 80,
+          email: document.getElementById('cEmail').value.trim()
         };
-      }
+        if (state.communityModal.isNew) {
+          cData.maintenanceSchedule = INITIAL_COMMUNITIES[0].maintenanceSchedule.map((m, i) => ({ ...m, id: `nm-${i}-${Date.now()}` }));
+          cData.records = {};
+          state.communities.push(cData);
+          state.selectedCommunityId = cData.id;
+        } else {
+          state.communities = state.communities.map(c => c.id === cData.id ? cData : c);
+        }
+        saveCommunityCloud(cData);
+        state.communityModal = null;
+        showToast('Comunidad guardada.');
+        render();
+      };
     }
 
-    // Inicializar Firebase Auth y escuchar Firestore en tiempo real
-    async function initFirebase() {
-      render();
+    // Inicializar Firebase Auth + Firestore Realtime Listeners
+    async function initCloud() {
       try {
         if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
           await signInWithCustomToken(auth, __initial_auth_token);
         } else {
           await signInAnonymously(auth);
         }
-      } catch (e) {
+      } catch (err) {
         state.cloudStatus = 'error';
         render();
       }
@@ -1442,7 +1480,7 @@
             state.users = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           }
           render();
-        }, () => { state.cloudStatus = 'error'; render(); });
+        });
 
         onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'andreu_communities'), (snap) => {
           state.cloudStatus = 'connected';
@@ -1453,11 +1491,12 @@
             state.communities = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           }
           render();
-        }, () => { state.cloudStatus = 'error'; render(); });
+        });
       });
     }
 
-    initFirebase();
+    render();
+    initCloud();
   </script>
 </body>
 </html>
