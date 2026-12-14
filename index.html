@@ -3,90 +3,63 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ANDREÜ Asesoría y Administración | Portal de Comunidades y Reportes</title>
+  <title>ANDREÜ | Portal de Administración y Reportes de Comunidades</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #1e293b;
     }
     @media print {
       @page {
         size: letter portrait;
         margin: 8mm 10mm;
       }
-      .no-print { display: none !important; }
-      body {
+      html, body {
         background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        font-size: 9.5pt !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
-        font-size: 11px !important;
-        line-height: 1.3 !important;
       }
-      .print-wrapper {
-        max-width: 100% !important;
-        padding: 0 !important;
-        margin: 0 !important;
+      .no-print {
+        display: none !important;
       }
       .print-container {
-        box-shadow: none !important;
-        border: 1px solid #cbd5e1 !important;
-        border-radius: 12px !important;
-        padding: 0 !important;
-        margin: 0 !important;
         max-width: 100% !important;
-      }
-      .print-header {
-        padding: 12px 16px !important;
-      }
-      .print-body {
-        padding: 12px 16px !important;
-      }
-      .print-body > * + * {
-        margin-top: 12px !important;
-      }
-      .print-section-title {
-        font-size: 13px !important;
-        padding-bottom: 4px !important;
-        margin-bottom: 8px !important;
-      }
-      .print-compact-card {
-        padding: 8px 10px !important;
-        border-radius: 10px !important;
-      }
-      .print-table th,
-      .print-table td {
-        padding: 3px 4px !important;
-        font-size: 10px !important;
-      }
-      .print-table .status-badge {
-        width: 16px !important;
-        height: 16px !important;
-        font-size: 10px !important;
+        width: 100% !important;
+        box-shadow: none !important;
+        border: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
       }
       .print-page-2 {
         break-before: page;
         page-break-before: always;
       }
-      .page-break-inside-avoid {
+      .avoid-break {
         break-inside: avoid;
         page-break-inside: avoid;
       }
     }
   </style>
 </head>
-<body class="bg-[#F8FAFC] text-slate-800 antialiased">
+<body class="antialiased selection:bg-[#539EB0]/20 selection:text-[#1D5B74]">
   <div id="app"></div>
 
-  <!-- Firebase SDKs (v11.6.1) + Lógica completa de la aplicación web -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // Configuración Firebase
+    // =========================================================================
+    // CONFIGURACIÓN FIREBASE (informe-mensual-e9c87)
+    // =========================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyDsLh1y1ZeL_V14xLcV1qihcoJWJ68B7yQ",
       authDomain: "informe-mensual-e9c87.firebaseapp.com",
@@ -97,1445 +70,1979 @@
       measurementId: "G-QB9K5J5KQ6"
     };
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'informe-mensual-e9c87';
+    const firebaseApp = initializeApp(firebaseConfig);
+    const firebaseAuth = getAuth(firebaseApp);
+    const firestoreDb = getFirestore(firebaseApp);
+    const APP_DOC_REF = doc(firestoreDb, "andreu_portal_v1", "estado_global");
 
-    // Constantes corporativas y datos iniciales
-    const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-    const FULL_MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-    const PIE_COLORS = ['#236B88', '#539EB0', '#10B981', '#F59E0B', '#64748B', '#8B5CF6'];
-
-    const ROLE_PRESETS = {
-      super_admin: {
-        label: 'Super Administrador / Director',
-        shortLabel: 'Super Admin',
-        badgeClass: 'bg-[#236B88] text-white border-[#236B88]',
-        defaultPermissions: { manageUsers: true, editMonthlyData: true, editMaintenance: true, exportReports: true }
-      },
-      community_admin: {
-        label: 'Administrador de Comunidad',
-        shortLabel: 'Admin. Comunidad',
-        badgeClass: 'bg-[#539EB0]/15 text-[#236B88] border-[#539EB0]/40',
-        defaultPermissions: { manageUsers: false, editMonthlyData: true, editMaintenance: true, exportReports: true }
-      },
-      committee_viewer: {
-        label: 'Comité de Administración / Consulta',
-        shortLabel: 'Comité (Lectura)',
-        badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
-        defaultPermissions: { manageUsers: false, editMonthlyData: false, editMaintenance: false, exportReports: true }
-      }
-    };
+    // =========================================================================
+    // CONSTANTES Y DATOS BASE
+    // =========================================================================
+    const MONTHS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+    const FULL_MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+    const CHART_COLORS = ["#236B88", "#539EB0", "#10B981", "#F59E0B", "#6366F1", "#EC4899"];
 
     const LEY_21442_TEMPLATES = [
       {
-        id: 'ley-gc',
-        category: 'Gastos Comunes (Art. 6° y 7°)',
-        title: 'Obligación oportuna de pago de gastos comunes',
-        text: 'Conforme a los Arts. 6° y 7° de la Ley 21.442, todo copropietario está obligado a contribuir oportunamente tanto a los gastos comunes ordinarios como extraordinarios. El retardo devenga el interés máximo convencional y faculta el corte de suministro eléctrico tras 3 o más cuotas impagas.'
+        id: "art14",
+        articulo: "Art. 14 — Gastos Comunes y Mora",
+        texto: "El pago de los gastos comunes debe realizarse dentro de los plazos establecidos en el Reglamento de Copropiedad. El atraso devengará el interés máximo convencional y faculta la suspensión de suministro eléctrico tras 3 o más cuotas impagas."
       },
       {
-        id: 'ley-convivencia',
-        category: 'Convivencia y Ruidos (Art. 27°)',
-        title: 'Respeto de horarios de descanso y ruidos molestos',
-        text: 'De acuerdo con el Art. 27° de la Ley 21.442 y el Reglamento de Copropiedad, queda prohibido perturbar la tranquilidad de los copropietarios con ruidos molestos, música a alto volumen o trabajos fuera de horario permitido, siendo causal de multa cursada por el Comité.'
+        id: "art20",
+        articulo: "Art. 20 — Uso de Bienes Comunes y Ruidos Molestos",
+        texto: "Cada copropietario y ocupante debe usar los bienes de dominio común en forma ordenada y tranquila, respetando los horarios de silencio, reservas de quinchos/salas y normas de convivencia."
       },
       {
-        id: 'ley-espacios',
-        category: 'Bienes Comunes (Art. 28°)',
-        title: 'Uso adecuado y reserva de espacios comunes',
-        text: 'Según el Art. 28° de la Ley 21.442, cada copropietario podrá servirse de los bienes de dominio común empleándolos según su destino ordinario, sin perjuicio del uso legítimo de los demás y respetando los protocolos vigentes de reserva y aforo.'
+        id: "art36",
+        articulo: "Art. 36 — Plan de Emergencia y Mantenciones",
+        texto: "Todo condominio debe mantener vigente su Plan de Emergencia y ejecutar las mantenciones preventivas obligatorias de ascensores, grupos electrógenos, redes húmedas y sistemas de impulsión."
       },
       {
-        id: 'ley-mascotas',
-        category: 'Tenencia Responsable (Art. 8° b)',
-        title: 'Tenencia responsable de mascotas en áreas comunes',
-        text: 'La Ley 21.442 prohíbe impedir la tenencia de mascotas en las unidades, pero exige que su tránsito por espacios comunes se realice siempre con sujeción (correa/arnés), evitando ruidos persistentes o daños sanitarios.'
-      },
-      {
-        id: 'ley-arriendos',
-        category: 'Arriendos Temporales (Art. 8° y 32°)',
-        title: 'Registro de residentes y uso habitacional',
-        text: 'En cumplimiento de la Ley 21.442, los propietarios que arrienden sus unidades deben informar los datos de los ocupantes a la Administración y respetar las restricciones del Reglamento respecto a hospedaje temporal.'
-      },
-      {
-        id: 'ley-emergencias',
-        category: 'Seguridad y Mantenciones (Art. 36°)',
-        title: 'Planes de emergencia y mantención de instalaciones críticas',
-        text: 'Conforme al Art. 36° de la Ley 21.442, la Administración ejecuta el plan anual de mantención preventiva de ascensores, redes húmedas/secas y grupos electrógenos, siendo deber de la comunidad mantener despejadas las vías de evacuación.'
+        id: "art43",
+        articulo: "Art. 43 — Registro de Copropietarios y Arrendatarios",
+        texto: "Es obligación de los propietarios mantener actualizados sus datos de contacto y notificar a la administración cualquier cambio de arrendatario u ocupante de la unidad."
       }
     ];
 
-    const INITIAL_USERS = [
-      {
-        id: 'usr-1',
-        name: 'Carlos Andreü',
-        email: 'director@andreuadmin.cl',
-        password: '123',
-        position: 'Director General',
-        role: 'super_admin',
-        status: 'active',
-        allCommunities: true,
-        assignedCommunities: ['com-1', 'com-2', 'com-3'],
-        permissions: { manageUsers: true, editMonthlyData: true, editMaintenance: true, exportReports: true },
-        lastAccess: 'Hoy, 15:40 hrs'
-      },
-      {
-        id: 'usr-2',
-        name: 'Valentina Soto',
-        email: 'vsoto@andreuadmin.cl',
-        password: '123',
-        position: 'Administradora Titular',
-        role: 'community_admin',
-        status: 'active',
-        allCommunities: false,
-        assignedCommunities: ['com-1', 'com-2'],
-        permissions: { manageUsers: false, editMonthlyData: true, editMaintenance: true, exportReports: true },
-        lastAccess: 'Hoy, 11:20 hrs'
-      },
-      {
-        id: 'usr-3',
-        name: 'Roberto Méndez',
-        email: 'comite.parquealmagro@gmail.com',
-        password: '123',
-        position: 'Presidente Comité de Administración',
-        role: 'committee_viewer',
-        status: 'active',
-        allCommunities: false,
-        assignedCommunities: ['com-1'],
-        permissions: { manageUsers: false, editMonthlyData: false, editMaintenance: false, exportReports: true },
-        lastAccess: 'Ayer, 19:05 hrs'
-      }
-    ];
-
-    const INITIAL_COMMUNITIES = [
-      {
-        id: 'com-1',
-        name: 'Condominio Parque Almagro',
-        address: 'Av. Santa Isabel 1140, Santiago',
-        units: 148,
-        email: 'parquealmagro@andreuadmin.cl',
-        maintenanceSchedule: [
-          { id: 'm1', name: 'Ascensores', months: ['ok', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog'] },
-          { id: 'm2', name: 'Sistema de impulsión agua potable', months: ['ok', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog'] },
-          { id: 'm3', name: 'Piscina', months: ['ok', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog'] },
-          { id: 'm4', name: 'Jardines', months: ['ok', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog'] },
-          { id: 'm5', name: 'Control de plagas', months: ['ok', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog'] },
-          { id: 'm6', name: 'Grupo electrógeno', months: ['', '', 'prog', '', '', 'prog', '', '', 'prog', '', '', 'prog'] },
-          { id: 'm7', name: 'Inyección y extracción', months: ['', 'prog', '', '', 'prog', '', '', 'prog', '', '', 'prog', ''] },
-          { id: 'm8', name: 'Corrientes débiles', months: ['ok', '', 'prog', '', 'prog', '', 'prog', '', 'prog', '', 'prog', ''] },
-          { id: 'm9', name: 'Gimnasio', months: ['ok', '', 'prog', '', 'prog', '', 'prog', '', 'prog', '', 'prog', ''] }
-        ],
-        records: {
-          '2026-0': {
-            news: [
-              { id: 'n1', title: 'Certificación anual de ascensores aprobada', category: 'Seguridad', detail: 'Se completó la inspección técnica de los 3 elevadores sin observaciones críticas.' },
-              { id: 'n2', title: 'Modernización de iluminación LED en subterráneos', category: 'Mejora', detail: 'Recambio de 42 luminarias con sensores de movimiento para ahorro energético.' }
-            ],
-            selectedLaws: ['ley-gc', 'ley-convivencia', 'ley-espacios'],
-            customLawNote: 'Se recuerda que las mudanzas deben coordinarse con Administración de lunes a sábado entre 09:00 y 18:00 hrs.',
-            fines: [
-              { id: 'f1', reason: 'Ruidos molestos fuera de horario', count: 6 },
-              { id: 'f2', reason: 'Uso indebido de estacionamientos de visita', count: 5 },
-              { id: 'f3', reason: 'Mascotas sin sujeción en áreas comunes', count: 3 }
-            ],
-            morosidadPercent: 8.4,
-            previousMorosidadPercent: 9.8,
-            morosidadNotes: 'Disminución de 1,4% respecto al mes anterior tras acuerdos de pago con 4 unidades.',
-            commonAreas: [
-              { id: 'ca1', name: 'Quinchos Panorámicos', uses: 44 },
-              { id: 'ca2', name: 'Gimnasio', uses: 112 },
-              { id: 'ca3', name: 'Piscina', uses: 96 },
-              { id: 'ca4', name: 'Sala Multiuso / Eventos', uses: 18 }
-            ]
-          }
+    const DEFAULT_STATE = {
+      users: [
+        {
+          id: "u-admin",
+          name: "Director Administración ANDREÜ",
+          email: "admin@andreu.cl",
+          password: "123",
+          role: "SUPER_ADMIN",
+          active: true,
+          communities: ["ALL"],
+          permissions: { editReports: true, manageUsers: true, manageCommunities: true, exportPdf: true }
+        },
+        {
+          id: "u-gestor",
+          name: "Carolina Méndez (Administradora)",
+          email: "cmendez@andreu.cl",
+          password: "123",
+          role: "ADMIN_COMUNIDAD",
+          active: true,
+          communities: ["com-1", "com-2"],
+          permissions: { editReports: true, manageUsers: false, manageCommunities: true, exportPdf: true }
+        },
+        {
+          id: "u-comite",
+          name: "Presidente Comité Vista Cordillera",
+          email: "comite@vistacordillera.cl",
+          password: "123",
+          role: "COMITE_LECTURA",
+          active: true,
+          communities: ["com-1"],
+          permissions: { editReports: false, manageUsers: false, manageCommunities: false, exportPdf: true }
         }
-      },
-      {
-        id: 'com-2',
-        name: 'Edificio Mirador del Bosque',
-        address: 'Av. Providencia 2450, Providencia',
-        units: 92,
-        email: 'miradordelbosque@andreuadmin.cl',
-        maintenanceSchedule: [
-          { id: 'm1', name: 'Ascensores', months: ['ok', 'ok', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog'] },
-          { id: 'm2', name: 'Sala de calderas y agua caliente', months: ['ok', 'no', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog'] },
-          { id: 'm3', name: 'Portones vehiculares automáticos', months: ['ok', 'ok', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog'] },
-          { id: 'm4', name: 'Jardines y riego automático', months: ['ok', 'ok', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog'] }
-        ],
-        records: {}
-      },
-      {
-        id: 'com-3',
-        name: 'Condominio Altos de Ñuñoa',
-        address: 'Irarrázaval 3890, Ñuñoa',
-        units: 180,
-        email: 'altosnunoa@andreuadmin.cl',
-        maintenanceSchedule: [
-          { id: 'm1', name: 'Ascensores', months: ['ok', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog'] },
-          { id: 'm2', name: 'Piscina', months: ['ok', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog', 'prog'] }
-        ],
-        records: {}
-      }
-    ];
-
-    // Estado central de la aplicación Web
-    const state = {
-      firebaseUser: null,
-      cloudStatus: 'connecting',
-      users: [...INITIAL_USERS],
-      communities: [...INITIAL_COMMUNITIES],
-      auditLogs: [
-        { id: 'log-1', timestamp: '14 Dic 2026, 15:30', actor: 'Carlos Andreü', action: 'Inicio de sistema', detail: 'Portal Web ANDREÜ conectado a Firebase.' }
       ],
-      currentUserId: null,
-      loginEmail: '',
-      loginPassword: '',
-      loginError: '',
-      selectedCommunityId: 'com-1',
-      selectedYear: 2026,
-      selectedMonth: 0,
-      activeMode: 'editor', // 'users' | 'editor' | 'report'
-      customLogoUrl: null,
-      toast: null,
-      editingUserModal: null, // null | { isNew: boolean, data: object }
-      communityModal: null // null | { isNew: boolean, data: object }
+      communities: [
+        {
+          id: "com-1",
+          name: "Condominio Vista Cordillera",
+          address: "Av. Las Condes 9420, Las Condes",
+          units: 120,
+          email: "requerimientos.vistacordillera@andreu.cl",
+          maintenanceItems: [
+            { id: "m1", name: "Ascensores", schedule: ["done","done","pending","sched","sched","sched","sched","sched","sched","sched","sched","sched"] },
+            { id: "m2", name: "Sistema de impulsión agua potable", schedule: ["done","done","sched","sched","sched","sched","sched","sched","sched","sched","sched","sched"] },
+            { id: "m3", name: "Piscina", schedule: ["done","done","done","na","na","na","na","na","na","sched","sched","sched"] },
+            { id: "m4", name: "Jardines", schedule: ["done","done","done","sched","sched","sched","sched","sched","sched","sched","sched","sched"] },
+            { id: "m5", name: "Control de plagas", schedule: ["done","pending","sched","sched","sched","sched","sched","sched","sched","sched","sched","sched"] },
+            { id: "m6", name: "Grupo electrógeno", schedule: ["na","na","done","na","na","sched","na","na","sched","na","na","sched"] },
+            { id: "m7", name: "Inyección y extracción", schedule: ["na","done","na","na","sched","na","na","sched","na","na","sched","na"] },
+            { id: "m8", name: "Corrientes débiles", schedule: ["done","na","done","na","sched","na","sched","na","sched","na","sched","na"] },
+            { id: "m9", name: "Gimnasio", schedule: ["done","na","done","na","sched","na","sched","na","sched","na","sched","na"] }
+          ],
+          reports: {
+            "2026-2": {
+              novedades: [
+                {
+                  id: "nov-1",
+                  titulo: "Modernización de luminarias LED en subterráneos",
+                  detalle: "Se completó el recambio del 100% de focos en niveles -1 y -2, logrando un ahorro estimado del 18% en consumo eléctrico común.",
+                  imagen: "",
+                  link: "https://andreu.cl/boletin-energetico",
+                  mostrarQr: true
+                },
+                {
+                  id: "nov-2",
+                  titulo: "Mantención preventiva portón vehicular acceso norte",
+                  detalle: "Cambio de cremallera y calibración de fotoceldas de seguridad realizadas por proveedor certificado.",
+                  imagen: "",
+                  link: "",
+                  mostrarQr: false
+                }
+              ],
+              multasPorcentaje: 4.2,
+              multasFrecuentes: [
+                { id: "mf1", causa: "Ruidos molestos fuera de horario permitido", porcentaje: 45 },
+                { id: "mf2", causa: "Uso indebido de estacionamientos de visita", porcentaje: 35 },
+                { id: "mf3", causa: "Mascotas sin correa en áreas comunes", porcentaje: 20 }
+              ],
+              morosidadActual: 6.8,
+              morosidadHistorica: [8.4, 7.5, 6.8, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+              espaciosComunes: [
+                { id: "ec1", nombre: "Quincho Panorámico", usos: 28, porcentaje: 44 },
+                { id: "ec2", nombre: "Sala Multiuso / Eventos", usos: 19, porcentaje: 30 },
+                { id: "ec3", nombre: "Gimnasio", usos: 11, porcentaje: 17 },
+                { id: "ec4", nombre: "Estacionamientos Visita (Extra)", usos: 6, porcentaje: 9 }
+              ],
+              normativaSeleccionada: ["art14", "art20"],
+              normativaManual: "Recordamos a los residentes que toda mudanza o ingreso de materiales de remodelación debe notificarse con 48 horas de anticipación a conserjería.",
+              galeriaQr: [
+                {
+                  id: "g1",
+                  titulo: "Certificado SEC Sala de Bombas",
+                  seccion: "Mantenciones",
+                  descripcion: "Respaldo técnico de inspección trimestral aprobada.",
+                  imagen: "",
+                  link: "https://andreu.cl/docs/certificado-sec-2026",
+                  mostrarQr: true
+                },
+                {
+                  id: "g2",
+                  titulo: "Reglamento Interno Ley 21.442",
+                  seccion: "Normativa",
+                  descripcion: "Acceso directo digital al reglamento actualizado del condominio.",
+                  imagen: "",
+                  link: "https://andreu.cl/docs/reglamento-21442",
+                  mostrarQr: true
+                }
+              ]
+            }
+          }
+        },
+        {
+          id: "com-2",
+          name: "Edificio Parque Almagro",
+          address: "Santa Isabel 1140, Santiago",
+          units: 95,
+          email: "requerimientos.parquealmagro@andreu.cl",
+          maintenanceItems: [
+            { id: "m1", name: "Ascensores", schedule: ["done","done","done","sched","sched","sched","sched","sched","sched","sched","sched","sched"] },
+            { id: "m2", name: "Sistema de impulsión agua potable", schedule: ["done","done","sched","sched","sched","sched","sched","sched","sched","sched","sched","sched"] },
+            { id: "m3", name: "Control de plagas", schedule: ["done","done","sched","sched","sched","sched","sched","sched","sched","sched","sched","sched"] },
+            { id: "m4", name: "Grupo electrógeno", schedule: ["na","na","done","na","na","sched","na","na","sched","na","na","sched"] },
+            { id: "m5", name: "Corrientes débiles", schedule: ["done","na","pending","na","sched","na","sched","na","sched","na","sched","na"] }
+          ],
+          reports: {}
+        }
+      ],
+      auditLog: [
+        { id: "log-1", date: "2026-03-14 09:30", user: "admin@andreu.cl", action: "Inicialización de portal multi-comunidad ANDREÜ" }
+      ]
     };
 
-    const seeded = { users: false, communities: false };
+    // =========================================================================
+    // ESTADO DE APLICACIÓN
+    // =========================================================================
+    let appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    let firebaseConnected = false;
+    let currentUser = null;
+    let activeTab = "dashboard"; // "dashboard" | "editor" | "report" | "users"
+    let dashboardScope = "community"; // "community" | "all"
+    let selectedCommunityId = "com-1";
+    let selectedYear = 2026;
+    let selectedMonth = 2; // 0 = Ene, 2 = Mar
+    let customLogoDataUrl = "";
+    let loginError = "";
+    let editingUserId = null;
+    let userForm = {
+      name: "",
+      email: "",
+      password: "",
+      role: "ADMIN_COMUNIDAD",
+      active: true,
+      communities: ["com-1"]
+    };
+
+    // =========================================================================
+    // SINCRONIZACIÓN FIREBASE
+    // =========================================================================
+    async function initFirebaseSync() {
+      try {
+        await signInAnonymously(firebaseAuth);
+        onSnapshot(APP_DOC_REF, (snap) => {
+          firebaseConnected = true;
+          if (snap.exists()) {
+            const remoteData = snap.data();
+            if (remoteData && remoteData.users && remoteData.communities) {
+              appState = remoteData;
+              if (currentUser) {
+                const updatedUser = appState.users.find(u => u.id === currentUser.id);
+                if (updatedUser && updatedUser.active) {
+                  currentUser = updatedUser;
+                } else {
+                  currentUser = null;
+                }
+              }
+            }
+          } else {
+            saveToFirebase();
+          }
+          render();
+        }, (err) => {
+          console.warn("Modo local activo (sin permisos remotos):", err);
+          firebaseConnected = false;
+          render();
+        });
+      } catch (e) {
+        console.warn("Firebase offline fallback:", e);
+        firebaseConnected = false;
+        render();
+      }
+    }
+
+    async function saveToFirebase(actionDesc = null) {
+      if (actionDesc && currentUser) {
+        appState.auditLog = [
+          {
+            id: "log-" + Date.now(),
+            date: new Date().toLocaleString("es-CL", { hour12: false }),
+            user: currentUser.email,
+            action: actionDesc
+          },
+          ...(appState.auditLog || []).slice(0, 29)
+        ];
+      }
+      try {
+        await setDoc(APP_DOC_REF, appState);
+      } catch (e) {
+        console.warn("Guardado local temporal:", e);
+      }
+      render();
+    }
+
+    // =========================================================================
+    // HELPERS DE DATOS
+    // =========================================================================
+    function getVisibleCommunities() {
+      if (!currentUser) return [];
+      if (currentUser.role === "SUPER_ADMIN" || (currentUser.communities && currentUser.communities.includes("ALL"))) {
+        return appState.communities;
+      }
+      return appState.communities.filter(c => (currentUser.communities || []).includes(c.id));
+    }
+
+    function getCurrentCommunity() {
+      const visible = getVisibleCommunities();
+      if (!visible.length) return null;
+      let found = visible.find(c => c.id === selectedCommunityId);
+      if (!found) {
+        found = visible[0];
+        selectedCommunityId = found.id;
+      }
+      return found;
+    }
+
+    function getMonthKey() {
+      return `${selectedYear}-${selectedMonth}`;
+    }
+
+    function getCurrentReport(comm) {
+      if (!comm) return null;
+      if (!comm.reports) comm.reports = {};
+      const key = getMonthKey();
+      if (!comm.reports[key]) {
+        comm.reports[key] = {
+          novedades: [
+            { id: "nov-" + Date.now(), titulo: "Revisión operativa mensual", detalle: "Sin incidentes críticos reportados en instalaciones comunes durante el período.", imagen: "", link: "", mostrarQr: false }
+          ],
+          multasPorcentaje: 2.5,
+          multasFrecuentes: [
+            { id: "mf1", causa: "Ruidos molestos en horario nocturno", porcentaje: 50 },
+            { id: "mf2", causa: "Uso indebido de estacionamientos de visita", porcentaje: 50 }
+          ],
+          morosidadActual: 5.4,
+          morosidadHistorica: [6.2, 5.9, 5.4, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          espaciosComunes: [
+            { id: "ec1", nombre: "Quincho", usos: 18, porcentaje: 45 },
+            { id: "ec2", nombre: "Sala Multiuso", usos: 14, porcentaje: 35 },
+            { id: "ec3", nombre: "Gimnasio", usos: 8, porcentaje: 20 }
+          ],
+          normativaSeleccionada: ["art14", "art20"],
+          normativaManual: "",
+          galeriaQr: []
+        };
+      }
+      return comm.reports[key];
+    }
+
+    function getQrImageUrl(url, size = 120) {
+      if (!url || !url.trim()) return "";
+      return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(url.trim())}`;
+    }
 
     function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
     }
 
-    function showToast(msg) {
-      state.toast = msg;
-      render();
-      setTimeout(() => {
-        state.toast = null;
-        render();
-      }, 3200);
-    }
-
-    function getAndreuLogoSvg(className = 'h-12') {
-      if (state.customLogoUrl) {
-        return `<img src="${state.customLogoUrl}" alt="Logo Administración" class="${className} w-auto object-contain" />`;
+    function renderLogoSvg(heightClass = "h-10") {
+      if (customLogoDataUrl) {
+        return `<img src="${customLogoDataUrl}" alt="Logo Administración" class="${heightClass} w-auto object-contain" />`;
       }
       return `
-        <svg viewBox="0 0 680 245" class="${className} w-auto select-none" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <polygon points="14,75 29,63 29,83 14,95" fill="#DCD9D6" />
-          <polygon points="35,58 48,48 48,68 35,78" fill="#DCD9D6" />
-          <polygon points="14,108 29,96 29,122 14,132" fill="#DCD9D6" />
-          <polygon points="35,92 48,82 48,110 35,120" fill="#DCD9D6" />
-          <polygon points="16,144 26,138 26,156 16,158" fill="#DCD9D6" />
-          <polygon points="35,134 49,125 49,155 35,157" fill="#DCD9D6" />
-          <path fill-rule="evenodd" clip-rule="evenodd" d="M64 2L184 52V184H64V2ZM124 78L92 168H110L117 148H147L154 168H173L140 78H124ZM122 133L132 103L142 133H122Z" fill="#DCD9D6" />
-          <text x="192" y="168" fill="#539EB0" font-family="Inter, sans-serif" font-weight="800" font-size="118" letter-spacing="3">NDREU</text>
-          <circle cx="598" cy="88" r="10.5" fill="#7D7D7D" />
-          <circle cx="655" cy="88" r="10.5" fill="#7D7D7D" />
-          <text x="4" y="226" fill="#7D7D7D" font-family="Inter, sans-serif" font-weight="400" font-size="44" letter-spacing="0.5">Asesoria y administración.</text>
+        <svg viewBox="0 0 380 110" class="${heightClass} w-auto select-none" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="8,36 28,22 28,42 8,54" fill="#DCDAD7"/>
+          <polygon points="8,60 28,48 28,68 8,78" fill="#DCDAD7"/>
+          <polygon points="8,84 28,74 28,88 8,94" fill="#DCDAD7"/>
+          <polygon points="36,4 104,32 104,94 36,94" fill="#DCDAD7"/>
+          <path d="M52 84 L68 34 L76 34 L92 84 L82 84 L78 71 L66 71 L62 84 Z M68 63 L76 63 L72 47 Z" fill="#FFFFFF"/>
+          <text x="112" y="84" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="64" letter-spacing="2" fill="#539EB0">NDREU</text>
+          <circle cx="326" cy="24" r="6.5" fill="#7D7D7D"/>
+          <circle cx="352" cy="24" r="6.5" fill="#7D7D7D"/>
+          <text x="8" y="106" font-family="Inter, Arial, sans-serif" font-weight="400" font-size="16.5" letter-spacing="0.4" fill="#7D7D7D">Asesoría y administración.</text>
         </svg>
       `;
     }
 
-    // Persistencia Firestore
-    async function saveUserCloud(u) {
-      if (!state.firebaseUser) return;
-      try {
-        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'andreu_users', u.id), u);
-      } catch (e) { console.error(e); }
-    }
-
-    async function deleteUserCloud(id) {
-      if (!state.firebaseUser) return;
-      try {
-        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'andreu_users', id));
-      } catch (e) { console.error(e); }
-    }
-
-    async function saveCommunityCloud(c) {
-      if (!state.firebaseUser) return;
-      try {
-        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'andreu_communities', c.id), c);
-      } catch (e) { console.error(e); }
-    }
-
-    function getCurrentUser() {
-      return state.users.find(u => u.id === state.currentUserId) || null;
-    }
-
-    function getAccessibleCommunities() {
-      const u = getCurrentUser();
-      if (!u) return [];
-      if (u.role === 'super_admin' || u.allCommunities) return state.communities;
-      return state.communities.filter(c => u.assignedCommunities.includes(c.id));
-    }
-
-    function getCurrentCommunity() {
-      const list = getAccessibleCommunities();
-      return list.find(c => c.id === state.selectedCommunityId) || list[0] || state.communities[0];
-    }
-
-    function getMonthRecord(comm, year, monthIdx) {
-      const key = `${year}-${monthIdx}`;
-      if (comm?.records && comm.records[key]) return comm.records[key];
-      return {
-        news: [],
-        selectedLaws: ['ley-gc', 'ley-convivencia'],
-        customLawNote: '',
-        fines: [
-          { id: 'df1', reason: 'Ruidos molestos fuera de horario', count: 2 },
-          { id: 'df2', reason: 'Uso indebido de estacionamientos', count: 1 }
-        ],
-        morosidadPercent: 7.5,
-        previousMorosidadPercent: 8.0,
-        morosidadNotes: 'Gestión activa de cobranza preventiva vía correo y conserjería.',
-        commonAreas: [
-          { id: 'dca1', name: 'Quinchos', uses: 24 },
-          { id: 'dca2', name: 'Gimnasio', uses: 65 },
-          { id: 'dca3', name: 'Sala Multiuso', uses: 14 }
-        ]
-      };
-    }
-
-    function updateMonthRecord(updater) {
-      const comm = getCurrentCommunity();
-      const key = `${state.selectedYear}-${state.selectedMonth}`;
-      const prev = getMonthRecord(comm, state.selectedYear, state.selectedMonth);
-      const next = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
-      comm.records = { ...(comm.records || {}), [key]: next };
-      saveCommunityCloud(comm);
-      render();
-    }
-
-    function downloadJsonBackup() {
-      const payload = {
-        exportedAt: new Date().toISOString(),
-        firebaseProject: firebaseConfig.projectId,
-        users: state.users,
-        communities: state.communities,
-        auditLogs: state.auditLogs
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `andreu_respaldo_${state.selectedYear}_${MONTHS[state.selectedMonth]}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('Archivo JSON descargado correctamente.');
-    }
-
-    // Gráficos SVG
-    function buildMorosidadSvg(comm, year, selectedMonth, heightClass = 'h-32') {
-      const rec = getMonthRecord(comm, year, selectedMonth);
-      const base = Number(rec.morosidadPercent) || 0;
-      const pts = MONTHS.map((m, idx) => {
-        const saved = comm?.records?.[`${year}-${idx}`];
-        if (saved && typeof saved.morosidadPercent === 'number') return { month: m, val: saved.morosidadPercent, idx };
-        if (idx === selectedMonth) return { month: m, val: base, idx };
-        const offset = (idx - selectedMonth) * -0.25;
-        return { month: m, val: idx <= selectedMonth ? Math.max(1.2, Number((base + offset).toFixed(1))) : null, idx };
+    // =========================================================================
+    // COMPONENTES VISUALES (GRÁFICOS SVG Y TABLAS)
+    // =========================================================================
+    function renderMaintenanceStats(comm) {
+      let totalProgramadas = 0;
+      let realizadas = 0;
+      let noRealizadas = 0;
+      (comm.maintenanceItems || []).forEach(item => {
+        const st = item.schedule[selectedMonth];
+        if (st === "done") { totalProgramadas++; realizadas++; }
+        else if (st === "pending") { totalProgramadas++; noRealizadas++; }
+        else if (st === "sched") { totalProgramadas++; }
       });
+      const pct = totalProgramadas > 0 ? Math.round((realizadas / totalProgramadas) * 100) : 100;
+      return { totalProgramadas, realizadas, noRealizadas, pct };
+    }
 
-      const valid = pts.filter(p => p.val !== null);
-      const maxVal = Math.max(15, ...(valid.length ? valid.map(v => v.val) : [10])) * 1.15;
-      const w = 460, h = 135, padL = 28, padR = 12, padT = 14, padB = 22;
-      const plotW = w - padL - padR, plotH = h - padT - padB;
+    function getAnnualMaintenanceSeries(comm) {
+      return MONTHS.map((label, mIdx) => {
+        let done = 0;
+        let pending = 0;
+        let sched = 0;
+        (comm.maintenanceItems || []).forEach(item => {
+          const st = item.schedule[mIdx];
+          if (st === "done") done++;
+          else if (st === "pending") pending++;
+          else if (st === "sched") sched++;
+        });
+        const total = done + pending + sched;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        return { label, mIdx, done, pending, sched, total, pct };
+      });
+    }
 
-      const coords = valid.map(p => ({
-        ...p,
-        x: padL + (p.idx / 11) * plotW,
-        y: padT + plotH - (p.val / maxVal) * plotH
-      }));
-
-      const linePath = coords.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(' ');
-      const areaPath = coords.length
-        ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${padT + plotH} L ${coords[0].x.toFixed(1)} ${padT + plotH} Z`
-        : '';
+    function renderMaintenanceBarChartSvg(comm, currentMonthIdx) {
+      const series = getAnnualMaintenanceSeries(comm);
+      const width = 480;
+      const height = 165;
+      const padL = 32;
+      const padR = 12;
+      const padT = 18;
+      const padB = 26;
+      const chartW = width - padL - padR;
+      const chartH = height - padT - padB;
+      const barW = 20;
 
       return `
-        <div class="${heightClass} w-full">
-          <svg viewBox="0 0 ${w} ${h}" class="w-full h-full overflow-visible">
-            ${[0, 0.5, 1].map(t => {
-              const y = padT + plotH * (1 - t);
-              return `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="#E2E8F0" stroke-dasharray="3 3" />
-                      <text x="${padL - 4}" y="${y + 3}" text-anchor="end" font-size="9" fill="#64748B">${Math.round(maxVal * t)}%</text>`;
-            }).join('')}
-            ${pts.map(p => {
-              const x = padL + (p.idx / 11) * plotW;
-              return `<text x="${x}" y="${h - 5}" text-anchor="middle" font-size="9" font-weight="${p.idx === selectedMonth ? '700' : '500'}" fill="${p.idx === selectedMonth ? '#236B88' : '#64748B'}">${p.month}</text>`;
-            }).join('')}
-            ${areaPath ? `<path d="${areaPath}" fill="rgba(83,158,176,0.18)" />` : ''}
-            ${linePath ? `<path d="${linePath}" fill="none" stroke="#236B88" stroke-width="2.5" stroke-linecap="round" />` : ''}
-            ${coords.map(pt => `
-              <circle cx="${pt.x}" cy="${pt.y}" r="${pt.idx === selectedMonth ? 4.5 : 3}" fill="${pt.idx === selectedMonth ? '#236B88' : '#539EB0'}" stroke="#fff" stroke-width="1.5" />
-              ${pt.idx === selectedMonth ? `<text x="${pt.x}" y="${pt.y - 8}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#236B88">${pt.val}%</text>` : ''}
-            `).join('')}
-          </svg>
+        <svg viewBox="0 0 ${width} ${height}" class="w-full h-auto overflow-visible">
+          ${[0, 50, 100].map(val => {
+            const y = padT + chartH - (val / 100) * chartH;
+            return `
+              <line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3 3" stroke-width="1"/>
+              <text x="${padL - 6}" y="${y + 3}" text-anchor="end" font-size="9" fill="#64748b">${val}%</text>
+            `;
+          }).join("")}
+          ${series.map((s, idx) => {
+            const xCenter = padL + (idx + 0.5) * (chartW / 12);
+            const x = xCenter - barW / 2;
+            const barH = (s.pct / 100) * chartH;
+            const y = padT + chartH - barH;
+            const isCurrent = idx === currentMonthIdx;
+            const fill = isCurrent ? "#1D5B74" : (s.pct >= 80 ? "#10B981" : s.pct > 0 ? "#539EB0" : "#e2e8f0");
+            return `
+              <rect x="${x}" y="${padT}" width="${barW}" height="${chartH}" rx="5" fill="#f1f5f9" />
+              ${barH > 0 ? `<rect x="${x}" y="${y}" width="${barW}" height="${barH}" rx="5" fill="${fill}" />` : ""}
+              ${s.total > 0 ? `<text x="${xCenter}" y="${Math.max(11, y - 4)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${isCurrent ? '#1D5B74' : '#475569'}">${s.pct}%</text>` : ""}
+              <text x="${xCenter}" y="${height - 7}" text-anchor="middle" font-size="9" font-weight="${isCurrent ? '800' : '500'}" fill="${isCurrent ? '#1D5B74' : '#64748b'}">${s.label}</text>
+            `;
+          }).join("")}
+        </svg>
+      `;
+    }
+
+    function renderCommonAreasDonutSvg(espacios) {
+      const items = (espacios || []).filter(e => Number(e.porcentaje || 0) > 0);
+      const totalUsos = (espacios || []).reduce((acc, e) => acc + Number(e.usos || 0), 0);
+      const radius = 52;
+      const circumference = 2 * Math.PI * radius;
+      let cumulativePercent = 0;
+
+      const segments = items.map((item, idx) => {
+        const pct = Number(item.porcentaje || 0);
+        const dash = (pct / 100) * circumference;
+        const offset = -((cumulativePercent / 100) * circumference);
+        cumulativePercent += pct;
+        const color = CHART_COLORS[idx % CHART_COLORS.length];
+        return `<circle cx="80" cy="80" r="${radius}" fill="none" stroke="${color}" stroke-width="20" stroke-dasharray="${dash} ${circumference}" stroke-dashoffset="${offset}" transform="rotate(-90 80 80)" />`;
+      }).join("");
+
+      return `
+        <div class="flex flex-col sm:flex-row items-center gap-5">
+          <div class="relative w-40 h-40 shrink-0">
+            <svg viewBox="0 0 160 160" class="w-full h-full">
+              <circle cx="80" cy="80" r="${radius}" fill="none" stroke="#e2e8f0" stroke-width="20" />
+              ${segments}
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+              <span class="text-xl font-black text-slate-800">${totalUsos}</span>
+              <span class="text-[10px] font-semibold uppercase text-slate-500">Reservas</span>
+            </div>
+          </div>
+          <div class="flex-1 w-full space-y-2">
+            ${(espacios || []).map((ec, idx) => `
+              <div class="flex items-center justify-between text-xs p-2 rounded-lg bg-slate-50 border border-slate-100">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-3 h-3 rounded-full shrink-0" style="background:${CHART_COLORS[idx % CHART_COLORS.length]}"></span>
+                  <span class="font-semibold text-slate-700 truncate">${escapeHtml(ec.nombre)}</span>
+                </div>
+                <div class="text-right shrink-0 ml-2">
+                  <span class="font-extrabold text-[#236B88]">${ec.porcentaje}%</span>
+                  <span class="text-[10px] text-slate-400 ml-1">(${ec.usos})</span>
+                </div>
+              </div>
+            `).join("")}
+          </div>
         </div>
       `;
     }
 
-    function buildDonutSvg(items, total) {
-      const r = 52;
-      const circ = 2 * Math.PI * r;
-      let acc = 0;
+    function renderMorosidadChartSvg(historica, currentMonthIdx) {
+      const vals = (historica || []).map((v) => Number(v || 0));
+      const maxVal = Math.max(15, ...vals, 10);
+      const width = 460;
+      const height = 145;
+      const padL = 32;
+      const padR = 14;
+      const padT = 16;
+      const padB = 24;
+      const chartW = width - padL - padR;
+      const chartH = height - padT - padB;
+
+      const points = vals.map((v, idx) => {
+        const x = padL + (idx * (chartW / 11));
+        const y = padT + chartH - ((v / maxVal) * chartH);
+        return { x, y, v, idx };
+      });
+
+      const activePoints = points.filter(p => p.v > 0 || p.idx <= currentMonthIdx);
+      const polylineStr = activePoints.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+      const areaStr = activePoints.length > 1
+        ? `${activePoints[0].x.toFixed(1)},${(padT + chartH).toFixed(1)} ${polylineStr} ${activePoints[activePoints.length - 1].x.toFixed(1)},${(padT + chartH).toFixed(1)}`
+        : "";
+
       return `
-        <div class="h-48 w-full flex items-center justify-center">
-          <svg viewBox="0 0 160 160" class="w-44 h-44">
-            <circle cx="80" cy="80" r="${r}" fill="none" stroke="#E2E8F0" stroke-width="22" />
-            ${total > 0 ? items.map((item, idx) => {
-              const frac = item.uses / total;
-              const dash = `${frac * circ} ${circ}`;
-              const offset = -acc * circ;
-              acc += frac;
-              return `<circle cx="80" cy="80" r="${r}" fill="none" stroke="${PIE_COLORS[idx % PIE_COLORS.length]}" stroke-width="22" stroke-dasharray="${dash}" stroke-dashoffset="${offset}" transform="rotate(-90 80 80)" />`;
-            }).join('') : ''}
-            <text x="80" y="76" text-anchor="middle" font-size="18" font-weight="800" fill="#236B88">${total}</text>
-            <text x="80" y="92" text-anchor="middle" font-size="9.5" font-weight="600" fill="#64748B">usos totales</text>
-          </svg>
+        <svg viewBox="0 0 ${width} ${height}" class="w-full h-auto overflow-visible">
+          <defs>
+            <linearGradient id="moraGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#539EB0" stop-opacity="0.28"/>
+              <stop offset="100%" stop-color="#539EB0" stop-opacity="0.02"/>
+            </linearGradient>
+          </defs>
+          ${[0, 0.5, 1].map(t => {
+            const y = padT + chartH - t * chartH;
+            const label = Math.round(t * maxVal) + "%";
+            return `
+              <line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3 3" stroke-width="1"/>
+              <text x="${padL - 6}" y="${y + 3}" text-anchor="end" font-size="9" fill="#64748b">${label}</text>
+            `;
+          }).join("")}
+          ${areaStr ? `<polygon fill="url(#moraGrad)" points="${areaStr}"/>` : ""}
+          ${activePoints.length > 1 ? `<polyline fill="none" stroke="#236B88" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${polylineStr}"/>` : ""}
+          ${points.map(p => {
+            const isCurrent = p.idx === currentMonthIdx;
+            const hasData = p.v > 0 || isCurrent;
+            return `
+              <text x="${p.x}" y="${height - 6}" text-anchor="middle" font-size="9" font-weight="${isCurrent ? '700' : '500'}" fill="${isCurrent ? '#1D5B74' : '#64748b'}">${MONTHS[p.idx]}</text>
+              ${hasData ? `
+                <circle cx="${p.x}" cy="${p.y}" r="${isCurrent ? 4.5 : 3}" fill="${isCurrent ? '#1D5B74' : '#539EB0'}" stroke="#ffffff" stroke-width="1.5"/>
+                <text x="${p.x}" y="${p.y - 7}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${isCurrent ? '#1D5B74' : '#475569'}">${p.v}%</text>
+              ` : ""}
+            `;
+          }).join("")}
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // PANTALLA DE INICIO DE SESIÓN
+    // =========================================================================
+    function renderLoginView() {
+      return `
+        <div class="min-h-screen flex flex-col justify-center items-center bg-gradient-to-br from-slate-100 via-slate-50 to-[#539EB0]/10 p-4">
+          <div class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200/80 overflow-hidden">
+            <div class="p-8 pb-6 border-b border-slate-100 flex flex-col items-center text-center">
+              ${renderLogoSvg("h-14 mb-3")}
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium ${firebaseConnected ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">
+                <span class="w-2 h-2 rounded-full ${firebaseConnected ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
+                ${firebaseConnected ? 'Firebase Conectado · informe-mensual-e9c87' : 'Portal de Gestión Residencial'}
+              </span>
+              <h1 class="mt-4 text-xl font-bold text-slate-800">Portal de Acceso Corporativo</h1>
+              <p class="text-xs text-slate-500 mt-1">Ingrese sus credenciales asignadas por la administración</p>
+            </div>
+
+            <form id="login-form" class="p-8 pt-6 space-y-4">
+              ${loginError ? `
+                <div class="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+                  ${escapeHtml(loginError)}
+                </div>
+              ` : ""}
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Correo Electrónico</label>
+                <input
+                  type="email"
+                  id="login-email"
+                  value=""
+                  autocomplete="off"
+                  required
+                  placeholder="usuario@andreu.cl"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#539EB0] focus:border-transparent"
+                />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Contraseña</label>
+                <input
+                  type="password"
+                  id="login-password"
+                  value=""
+                  autocomplete="new-password"
+                  required
+                  placeholder="••••••••"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#539EB0] focus:border-transparent"
+                />
+              </div>
+
+              <button
+                type="submit"
+                class="w-full py-3 px-4 rounded-xl bg-[#236B88] hover:bg-[#1a5269] text-white font-semibold text-sm shadow-md transition cursor-pointer"
+              >
+                Ingresar al Portal
+              </button>
+            </form>
+          </div>
+          <p class="mt-6 text-xs text-slate-400">ANDREÜ Asesoría y Administración · Ley 21.442 de Copropiedad Inmobiliaria</p>
         </div>
       `;
     }
 
-    // Renderizador Principal
-    function render() {
-      const root = document.getElementById('app');
-      const currentUser = getCurrentUser();
+    // =========================================================================
+    // BARRA SUPERIOR DE NAVEGACIÓN
+    // =========================================================================
+    function renderTopBar(visibleCommunities) {
+      const canManageUsers = currentUser?.role === "SUPER_ADMIN" || currentUser?.permissions?.manageUsers;
+      const canEdit = currentUser?.permissions?.editReports;
 
-      const toastHtml = state.toast ? `
-        <div class="no-print fixed bottom-5 right-5 z-50 flex items-center gap-2.5 bg-[#236B88] text-white px-4 py-3 rounded-xl shadow-xl">
-          <span class="text-emerald-300 font-bold">✓</span>
-          <span class="text-sm font-medium">${escapeHtml(state.toast)}</span>
-        </div>
-      ` : '';
-
-      // 1. PANTALLA DE LOGIN
-      if (!currentUser) {
-        root.innerHTML = `
-          ${toastHtml}
-          <div class="min-h-screen bg-gradient-to-br from-slate-100 via-[#F8FAFC] to-[#539EB0]/15 flex flex-col justify-between p-4 sm:p-6">
-            <div class="max-w-5xl w-full mx-auto my-auto grid grid-cols-1 lg:grid-cols-12 bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden">
-              <div class="lg:col-span-6 bg-gradient-to-br from-[#236B88] to-[#539EB0] p-7 sm:p-10 text-white flex flex-col justify-between">
-                <div>
-                  <div class="bg-white rounded-2xl p-4 inline-block shadow-md">
-                    ${getAndreuLogoSvg('h-12 sm:h-14')}
-                  </div>
-                  <div class="flex flex-wrap items-center gap-2 mt-6">
-                    <span class="text-xs font-bold uppercase tracking-wider bg-white/15 px-3 py-1 rounded-full">
-                      Portal Corporativo Web
-                    </span>
-                    <span class="text-xs font-semibold px-3 py-1 rounded-full ${state.cloudStatus === 'connected' ? 'bg-emerald-500/25 text-emerald-100' : 'bg-white/15 text-teal-100'}">
-                      ${state.cloudStatus === 'connected' ? '☁ Firebase Conectado' : '☁ Conectando Nube...'}
-                    </span>
-                  </div>
-                  <h1 class="text-2xl sm:text-3xl font-extrabold mt-3 leading-tight">
-                    Plataforma Integral de Comunidades y Reportes
-                  </h1>
-                  <p class="text-sm text-teal-50/90 mt-2 leading-relaxed">
-                    Administra usuarios, asigna comunidades residenciales, controla cronogramas anuales de mantención y emite informes ejecutivos bajo la Ley 21.442.
-                  </p>
-                </div>
-                <div class="mt-8 pt-6 border-t border-white/20 text-xs text-teal-100/90">
-                  Sincronización en tiempo real • Proyecto Firebase: ${firebaseConfig.projectId}
-                </div>
-              </div>
-
-              <div class="lg:col-span-6 p-7 sm:p-10 flex flex-col justify-center">
-                <div class="max-w-md w-full mx-auto">
-                  <span class="text-xs font-bold uppercase text-[#236B88]">Autenticación Segura</span>
-                  <h2 class="text-2xl font-extrabold text-slate-900 mt-1">Iniciar Sesión</h2>
-                  <p class="text-sm text-slate-500 mt-1">
-                    Ingresa con tu correo asignado por la administración para acceder a tus comunidades.
-                  </p>
-
-                  ${state.loginError ? `
-                    <div class="mt-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
-                      ${escapeHtml(state.loginError)}
-                    </div>
-                  ` : ''}
-
-                  <form id="loginForm" class="mt-6 space-y-4">
-                    <div>
-                      <label class="block text-xs font-bold text-slate-700 mb-1.5">Correo Electrónico</label>
-                      <input type="email" id="loginEmailInput" required value="${escapeHtml(state.loginEmail)}" placeholder="usuario@andreuadmin.cl" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#539EB0]" />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-bold text-slate-700 mb-1.5">Contraseña</label>
-                      <input type="password" id="loginPassInput" required value="${escapeHtml(state.loginPassword)}" placeholder="••••••••" class="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#539EB0]" />
-                    </div>
-                    <button type="submit" class="w-full bg-[#236B88] hover:bg-[#1b546b] text-white font-bold text-sm py-3 rounded-xl shadow-md transition">
-                      Ingresar al Portal ANDREÜ
-                    </button>
-                  </form>
-
-                  <div class="mt-6 pt-5 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between">
-                    <span>Usuarios registrados: ${state.users.length}</span>
-                    <span>Comunidades activas: ${state.communities.length}</span>
-                  </div>
-                </div>
+      return `
+        <header class="no-print sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-4">
+              ${renderLogoSvg("h-10")}
+              <div class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium ${firebaseConnected ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'}">
+                <span class="w-2 h-2 rounded-full ${firebaseConnected ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}"></span>
+                ${firebaseConnected ? 'Nube Sincronizada' : 'Modo Local'}
               </div>
             </div>
-            <footer class="text-center text-xs text-slate-400 mt-6">
-              ANDREÜ Asesoría y Administración. • Portal Web de Control de Acceso y Reportes
-            </footer>
-          </div>
-        `;
 
-        document.getElementById('loginForm').onsubmit = (e) => {
-          e.preventDefault();
-          const email = document.getElementById('loginEmailInput').value.trim().toLowerCase();
-          const pass = document.getElementById('loginPassInput').value;
-          state.loginEmail = email;
-          state.loginPassword = pass;
-          const found = state.users.find(u => u.email.toLowerCase() === email);
-          if (!found) {
-            state.loginError = 'No existe un usuario registrado con ese correo electrónico.';
-            render();
-            return;
-          }
-          if (found.password !== pass) {
-            state.loginError = 'Contraseña incorrecta.';
-            render();
-            return;
-          }
-          if (found.status === 'suspended') {
-            state.loginError = 'Esta cuenta está suspendida.';
-            render();
-            return;
-          }
-          state.loginError = '';
-          state.currentUserId = found.id;
-          const allowed = getAccessibleCommunities();
-          if (allowed.length) state.selectedCommunityId = allowed[0].id;
-          state.activeMode = (!found.permissions.editMonthlyData && !found.permissions.editMaintenance) ? 'report' : 'editor';
-          showToast(`Bienvenido/a, ${found.name}`);
-          render();
-        };
-        return;
-      }
-
-      // 2. VISTA AUTENTICADA
-      const accessibleComms = getAccessibleCommunities();
-      const comm = getCurrentCommunity();
-      const rec = getMonthRecord(comm, state.selectedYear, state.selectedMonth);
-      const roleInfo = ROLE_PRESETS[currentUser.role] || ROLE_PRESETS.community_admin;
-      const canManageUsers = Boolean(currentUser.permissions?.manageUsers);
-      const canEditMonthly = Boolean(currentUser.permissions?.editMonthlyData);
-      const canEditMaint = Boolean(currentUser.permissions?.editMaintenance);
-      const canExport = Boolean(currentUser.permissions?.exportReports);
-
-      // Cálculos KPIs
-      let monthOk = 0, monthPlanned = 0;
-      (comm.maintenanceSchedule || []).forEach(r => {
-        const st = r.months[state.selectedMonth];
-        if (st === 'ok') { monthOk++; monthPlanned++; }
-        else if (st === 'no' || st === 'prog') { monthPlanned++; }
-      });
-      const monthRate = monthPlanned > 0 ? Math.round((monthOk / monthPlanned) * 100) : 100;
-
-      const totalFines = (rec.fines || []).reduce((a, b) => a + b.count, 0);
-      const finesIncidence = Number(((totalFines / (comm.units || 100)) * 100).toFixed(1));
-      const finesList = [...(rec.fines || [])].sort((a, b) => b.count - a.count).map(f => ({
-        ...f,
-        pct: totalFines > 0 ? Number(((f.count / totalFines) * 100).toFixed(1)) : 0
-      }));
-
-      const totalUses = (rec.commonAreas || []).reduce((a, b) => a + b.uses, 0);
-      const areasList = [...(rec.commonAreas || [])].sort((a, b) => b.uses - a.uses).map(a => ({
-        ...a,
-        pct: totalUses > 0 ? Number(((a.uses / totalUses) * 100).toFixed(1)) : 0
-      }));
-      const topSpace = areasList[0] || null;
-
-      const mailtoHref = `mailto:${comm.email}?subject=${encodeURIComponent(`Requerimiento Residente - ${comm.name} (${FULL_MONTHS[state.selectedMonth]} ${state.selectedYear})`)}&body=${encodeURIComponent(`Estimada Administración ANDREÜ (${comm.name}),\n\nIngreso el siguiente requerimiento respecto al informe de ${FULL_MONTHS[state.selectedMonth]} ${state.selectedYear}:\n\n- Unidad / Depto:\n- Nombre:\n- Detalle:\n\nAtentamente.`)}`;
-
-      // HEADER CORPORATIVO
-      const headerHtml = `
-        <header class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
-          <div class="bg-[#236B88] text-white text-xs">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5">
-                <span class="inline-flex items-center gap-1.5 font-semibold">
-                  <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                  Sesión: <strong>${escapeHtml(currentUser.name)}</strong>
-                </span>
-                <span class="px-2 py-0.5 rounded-full bg-white/15 text-[11px] font-bold">${roleInfo.shortLabel}</span>
-              </div>
-              <div class="flex items-center gap-2.5">
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${state.cloudStatus === 'connected' ? 'bg-emerald-500/20 text-emerald-200' : 'bg-white/15 text-teal-100'}">
-                  ${state.cloudStatus === 'connected' ? '☁ Nube Sincronizada' : '☁ Conectando...'}
-                </span>
-                <button type="button" id="btnDownloadJson" class="bg-white/15 hover:bg-white/25 text-white font-semibold px-2.5 py-1 rounded-lg transition">
-                  ⬇ Respaldo JSON
-                </button>
-                <button type="button" id="btnLogout" class="bg-white/15 hover:bg-white/25 text-white font-semibold px-2.5 py-1 rounded-lg transition">
-                  Cerrar Sesión
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-            <div class="flex items-center gap-3">
-              ${getAndreuLogoSvg('h-11 sm:h-12')}
-              ${canEditMonthly ? `
-                <label class="cursor-pointer text-xs font-medium text-slate-600 hover:text-[#236B88] bg-slate-100 px-2.5 py-2 rounded-lg transition">
-                  Cambiar Logo
-                  <input type="file" id="logoFileInput" accept="image/*" class="hidden" />
-                </label>
-              ` : ''}
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2.5">
-              <div class="flex items-center bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
-                <select id="commSelect" class="bg-transparent text-sm font-semibold text-slate-800 focus:outline-none pr-2 max-w-[210px]">
-                  ${accessibleComms.map(c => `<option value="${c.id}" ${c.id === comm.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <select id="select-community" class="bg-white text-xs font-semibold text-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-200 focus:outline-none">
+                  ${visibleCommunities.map(c => `<option value="${c.id}" ${c.id === selectedCommunityId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join("")}
                 </select>
-                ${canEditMonthly ? `<button type="button" id="btnEditComm" title="Editar comunidad" class="px-1.5 text-slate-500 hover:text-[#236B88] font-bold">✎</button>` : ''}
-                ${canManageUsers ? `<button type="button" id="btnNewComm" title="Nueva comunidad" class="ml-1 px-2 py-0.5 bg-[#236B88] text-white rounded-md text-xs font-bold">+</button>` : ''}
-              </div>
-
-              <div class="flex items-center bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 gap-1.5">
-                <select id="monthSelect" class="bg-transparent text-sm font-semibold text-slate-800 focus:outline-none">
-                  ${FULL_MONTHS.map((m, idx) => `<option value="${idx}" ${idx === state.selectedMonth ? 'selected' : ''}>${m}</option>`).join('')}
+                <select id="select-month" class="bg-white text-xs font-semibold text-slate-700 px-2 py-1.5 rounded-lg border border-slate-200 focus:outline-none">
+                  ${FULL_MONTHS.map((m, idx) => `<option value="${idx}" ${idx === selectedMonth ? 'selected' : ''}>${m}</option>`).join("")}
                 </select>
-                <select id="yearSelect" class="bg-transparent text-sm font-semibold text-slate-600 focus:outline-none">
-                  ${[2025, 2026, 2027].map(y => `<option value="${y}" ${y === state.selectedYear ? 'selected' : ''}>${y}</option>`).join('')}
+                <select id="select-year" class="bg-white text-xs font-semibold text-slate-700 px-2 py-1.5 rounded-lg border border-slate-200 focus:outline-none">
+                  ${[2025, 2026, 2027].map(y => `<option value="${y}" ${y === selectedYear ? 'selected' : ''}>${y}</option>`).join("")}
                 </select>
               </div>
 
-              <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
-                <button type="button" data-mode="users" class="mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition ${state.activeMode === 'users' ? 'bg-[#236B88] text-white shadow-sm' : 'text-slate-600'}">
-                  Usuarios
+              <nav class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <button data-tab="dashboard" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${activeTab === 'dashboard' ? 'bg-[#236B88] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+                  Dashboard y Gráficos
                 </button>
-                <button type="button" data-mode="editor" class="mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition ${state.activeMode === 'editor' ? 'bg-white text-[#236B88] shadow-sm' : 'text-slate-600'}">
-                  Ingreso Mensual
+                ${canEdit ? `
+                  <button data-tab="editor" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${activeTab === 'editor' ? 'bg-[#236B88] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+                    Ingreso Mensual
+                  </button>
+                ` : ""}
+                <button data-tab="report" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${activeTab === 'report' ? 'bg-[#236B88] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+                  Informe PDF
                 </button>
-                <button type="button" data-mode="report" class="mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition ${state.activeMode === 'report' ? 'bg-[#236B88] text-white shadow-sm' : 'text-slate-600'}">
-                  Ver Informe
-                </button>
-              </div>
+                ${canManageUsers ? `
+                  <button data-tab="users" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${activeTab === 'users' ? 'bg-[#236B88] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+                    Usuarios
+                  </button>
+                ` : ""}
+              </nav>
 
-              ${canExport ? `
-                <button type="button" id="btnPrintPdf" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm transition">
-                  Imprimir / PDF
-                </button>
-              ` : ''}
+              <button id="btn-print" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
+                Imprimir / PDF (2 Planas)
+              </button>
+
+              <button id="btn-logout" title="Cerrar sesión" class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold transition cursor-pointer">
+                Salir (${escapeHtml(currentUser.name.split(" ")[0])})
+              </button>
             </div>
           </div>
         </header>
       `;
+    }
 
-      // CONTENIDO SEGÚN MODO ACTIVO
-      let mainHtml = '';
+    // =========================================================================
+    // VISTA 0: DASHBOARD EJECUTIVO Y ANALÍTICA GRÁFICA EN TIEMPO REAL
+    // =========================================================================
+    function renderDashboardView(visibleCommunities, comm, report) {
+      if (!comm || !report) {
+        return `<div class="p-8 text-center text-slate-500">No hay comunidades asignadas para visualizar métricas.</div>`;
+      }
 
-      if (state.activeMode === 'users') {
-        mainHtml = `
-          <main class="no-print max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-            <div class="bg-gradient-to-r from-[#236B88] to-[#539EB0] rounded-2xl p-6 text-white shadow-md flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      const mStats = renderMaintenanceStats(comm);
+      const totalReservas = (report.espaciosComunes || []).reduce((acc, e) => acc + Number(e.usos || 0), 0);
+      const prevMonthIdx = selectedMonth > 0 ? selectedMonth - 1 : 0;
+      const prevMora = Number((report.morosidadHistorica || [])[prevMonthIdx] || report.morosidadActual || 0);
+      const deltaMora = Number((Number(report.morosidadActual || 0) - prevMora).toFixed(1));
+
+      const multiCommRows = visibleCommunities.map(c => {
+        const rep = getCurrentReport(c);
+        const st = renderMaintenanceStats(c);
+        const topSpace = (rep.espaciosComunes || []).slice().sort((a, b) => Number(b.usos || 0) - Number(a.usos || 0))[0];
+        return {
+          id: c.id,
+          name: c.name,
+          units: c.units,
+          maintPct: st.pct,
+          maintDone: st.realizadas,
+          maintTotal: st.totalProgramadas,
+          morosidad: Number(rep.morosidadActual || 0),
+          multas: Number(rep.multasPorcentaje || 0),
+          topSpaceName: topSpace ? topSpace.nombre : "Sin datos",
+          topSpacePct: topSpace ? topSpace.porcentaje : 0
+        };
+      });
+
+      const avgMaintAll = multiCommRows.length ? Math.round(multiCommRows.reduce((a, r) => a + r.maintPct, 0) / multiCommRows.length) : 0;
+      const avgMoraAll = multiCommRows.length ? (multiCommRows.reduce((a, r) => a + r.morosidad, 0) / multiCommRows.length).toFixed(1) : "0.0";
+      const avgMultasAll = multiCommRows.length ? (multiCommRows.reduce((a, r) => a + r.multas, 0) / multiCommRows.length).toFixed(1) : "0.0";
+      const totalUnitsAll = multiCommRows.reduce((a, r) => a + Number(r.units || 0), 0);
+
+      return `
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+          <section class="bg-gradient-to-r from-[#1D5B74] via-[#236B88] to-[#539EB0] rounded-2xl p-6 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-bold uppercase tracking-wider">
+                Panel Analítico ANDREÜ · ${FULL_MONTHS[selectedMonth]} ${selectedYear}
+              </span>
+              <h1 class="text-xl sm:text-2xl font-extrabold mt-1">
+                ${dashboardScope === 'all' ? 'Consolidado General de Cartera Residencial' : escapeHtml(comm.name)}
+              </h1>
+              <p class="text-xs text-white/85 mt-0.5">
+                ${dashboardScope === 'all'
+                  ? `${visibleCommunities.length} comunidades administradas · ${totalUnitsAll} unidades totales bajo gestión`
+                  : `${escapeHtml(comm.address)} · ${comm.units} unidades · Monitoreo de indicadores operativos y financieros`}
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="bg-white/15 p-1 rounded-xl flex items-center text-xs font-semibold">
+                <button data-scope="community" class="scope-btn px-3 py-1.5 rounded-lg transition cursor-pointer ${dashboardScope === 'community' ? 'bg-white text-[#1D5B74] shadow-sm' : 'text-white hover:bg-white/10'}">
+                  Comunidad Activa
+                </button>
+                ${visibleCommunities.length > 1 ? `
+                  <button data-scope="all" class="scope-btn px-3 py-1.5 rounded-lg transition cursor-pointer ${dashboardScope === 'all' ? 'bg-white text-[#1D5B74] shadow-sm' : 'text-white hover:bg-white/10'}">
+                    Todas (${visibleCommunities.length})
+                  </button>
+                ` : ""}
+              </div>
+              <button data-tab="report" class="tab-btn px-3.5 py-2 rounded-xl bg-white text-[#1D5B74] hover:bg-slate-100 text-xs font-bold shadow-sm transition cursor-pointer">
+                Ver Informe PDF →
+              </button>
+            </div>
+          </section>
+
+          <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase text-slate-500">Cumplimiento Mantenciones</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  ${dashboardScope === 'all' ? 'Promedio Cartera' : FULL_MONTHS[selectedMonth]}
+                </span>
+              </div>
+              <div class="mt-2 flex items-baseline gap-2">
+                <span class="text-3xl font-black text-emerald-600">${dashboardScope === 'all' ? avgMaintAll : mStats.pct}%</span>
+                <span class="text-xs text-slate-500">
+                  ${dashboardScope === 'all' ? `${visibleCommunities.length} edificios` : `${mStats.realizadas}/${mStats.totalProgramadas} tareas`}
+                </span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-3">
+                <div class="h-full bg-emerald-500 rounded-full" style="width: ${dashboardScope === 'all' ? avgMaintAll : mStats.pct}%"></div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase text-slate-500">Índice de Morosidad</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${deltaMora <= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
+                  ${dashboardScope === 'all' ? 'Promedio' : (deltaMora <= 0 ? `${deltaMora}% vs mes ant.` : `+${deltaMora}% vs mes ant.`)}
+                </span>
+              </div>
+              <div class="mt-2 flex items-baseline gap-2">
+                <span class="text-3xl font-black text-[#236B88]">${dashboardScope === 'all' ? avgMoraAll : report.morosidadActual}%</span>
+                <span class="text-xs text-slate-500">de gastos comunes</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-3">
+                <div class="h-full bg-[#236B88] rounded-full" style="width: ${Math.min(100, (dashboardScope === 'all' ? Number(avgMoraAll) : Number(report.morosidadActual)) * 4)}%"></div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase text-slate-500">Multas Cursadas</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                  Anónimo
+                </span>
+              </div>
+              <div class="mt-2 flex items-baseline gap-2">
+                <span class="text-3xl font-black text-rose-600">${dashboardScope === 'all' ? avgMultasAll : report.multasPorcentaje}%</span>
+                <span class="text-xs text-slate-500">
+                  ${dashboardScope === 'all' ? 'promedio unidades' : `de ${comm.units} unidades`}
+                </span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-3">
+                <div class="h-full bg-rose-500 rounded-full" style="width: ${Math.min(100, (dashboardScope === 'all' ? Number(avgMultasAll) : Number(report.multasPorcentaje)) * 5)}%"></div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase text-slate-500">Uso Espacios Comunes</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#1D5B74] border border-sky-200">
+                  ${FULL_MONTHS[selectedMonth]}
+                </span>
+              </div>
+              <div class="mt-2 flex items-baseline gap-2">
+                <span class="text-3xl font-black text-slate-800">${totalReservas}</span>
+                <span class="text-xs text-slate-500">reservas / usos mes</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-2.5 truncate">
+                Mayor demanda: <strong class="text-slate-700">${(report.espaciosComunes && report.espaciosComunes[0]) ? escapeHtml(report.espaciosComunes[0].nombre) : 'N/A'}</strong>
+              </p>
+            </div>
+          </section>
+
+          <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h2 class="text-sm font-extrabold text-[#236B88]">Cumplimiento Mensual de Mantenciones (${selectedYear})</h2>
+                  <p class="text-xs text-slate-500">Porcentaje de tareas ejecutadas respecto al plan anual</p>
+                </div>
+                <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700">
+                  ${FULL_MONTHS[selectedMonth]}: ${mStats.pct}%
+                </span>
+              </div>
+              ${renderMaintenanceBarChartSvg(comm, selectedMonth)}
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h2 class="text-sm font-extrabold text-[#236B88]">Curva de Evolución de Morosidad (${selectedYear})</h2>
+                  <p class="text-xs text-slate-500">Seguimiento mensual de cartera vencida en ${escapeHtml(comm.name)}</p>
+                </div>
+                <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-sky-50 text-[#1D5B74]">
+                  Actual: ${report.morosidadActual}%
+                </span>
+              </div>
+              ${renderMorosidadChartSvg(report.morosidadHistorica, selectedMonth)}
+            </div>
+          </section>
+
+          <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <div class="mb-4">
+                <h2 class="text-sm font-extrabold text-[#236B88]">Distribución de Uso de Espacios Comunes</h2>
+                <p class="text-xs text-slate-500">Participación porcentual y cantidad de reservas en ${FULL_MONTHS[selectedMonth]}</p>
+              </div>
+              ${renderCommonAreasDonutSvg(report.espaciosComunes)}
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
               <div>
-                <span class="text-teal-100 text-xs font-bold uppercase tracking-wider">Portal de Control de Acceso</span>
-                <h1 class="text-2xl sm:text-3xl font-bold mt-1">Administración de Usuarios y Permisos</h1>
-                <p class="text-sm text-teal-50/90 mt-1">Asigna, modifica o elimina usuarios y vincula comunidades residenciales.</p>
+                <div class="flex items-center justify-between mb-4">
+                  <div>
+                    <h2 class="text-sm font-extrabold text-rose-700">Causales Frecuentes de Multas (Estadística Anónima)</h2>
+                    <p class="text-xs text-slate-500">Sin información personal de residentes · Total mes: ${report.multasPorcentaje}% unidades</p>
+                  </div>
+                </div>
+                <div class="space-y-3.5">
+                  ${(report.multasFrecuentes || []).map(mf => `
+                    <div>
+                      <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                        <span>${escapeHtml(mf.causa)}</span>
+                        <span class="font-extrabold text-rose-700">${mf.porcentaje}%</span>
+                      </div>
+                      <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full bg-gradient-to-r from-rose-500 to-amber-500 rounded-full transition-all" style="width: ${Math.min(100, mf.porcentaje)}%"></div>
+                      </div>
+                    </div>
+                  `).join("")}
+                </div>
               </div>
-              ${canManageUsers ? `
-                <button type="button" id="btnOpenNewUser" class="bg-white text-[#236B88] hover:bg-teal-50 font-bold text-sm px-5 py-3 rounded-xl shadow-lg transition">
-                  + Asignar Nuevo Usuario
-                </button>
-              ` : ''}
+              <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span>Novedades registradas este mes: <strong class="text-slate-800">${(report.novedades || []).length}</strong></span>
+                <span>Documentos / QR activos: <strong class="text-slate-800">${(report.galeriaQr || []).length}</strong></span>
+              </div>
             </div>
+          </section>
 
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 overflow-x-auto">
-              <table class="w-full text-sm border-collapse min-w-[760px]">
-                <thead>
-                  <tr class="bg-slate-50 border-b border-slate-200 text-left text-xs font-bold uppercase text-slate-600">
-                    <th class="py-3 px-4">Usuario / Cargo</th>
-                    <th class="py-3 px-4">Rol</th>
-                    <th class="py-3 px-4">Comunidades Asignadas</th>
-                    <th class="py-3 px-4">Estado</th>
-                    <th class="py-3 px-4 text-right">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                  ${state.users.map(u => {
-                    const rInfo = ROLE_PRESETS[u.role] || ROLE_PRESETS.community_admin;
-                    const assignedNames = (u.allCommunities || u.role === 'super_admin')
-                      ? `Todas (${state.communities.length})`
-                      : state.communities.filter(c => u.assignedCommunities.includes(c.id)).map(c => c.name).join(', ') || 'Sin asignar';
-                    return `
-                      <tr class="hover:bg-slate-50">
-                        <td class="py-3.5 px-4">
-                          <div class="font-bold text-slate-900">${escapeHtml(u.name)}</div>
-                          <div class="text-xs text-slate-500">${escapeHtml(u.email)} • ${escapeHtml(u.position)}</div>
-                        </td>
-                        <td class="py-3.5 px-4">
-                          <span class="text-xs font-bold px-2.5 py-1 rounded-lg border ${rInfo.badgeClass}">${rInfo.shortLabel}</span>
-                        </td>
-                        <td class="py-3.5 px-4 text-xs text-slate-700 max-w-xs">${escapeHtml(assignedNames)}</td>
-                        <td class="py-3.5 px-4">
-                          <span class="text-xs font-bold px-2.5 py-1 rounded-full ${u.status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}">
-                            ${u.status === 'active' ? 'Activo' : 'Suspendido'}
-                          </span>
-                        </td>
-                        <td class="py-3.5 px-4 text-right">
-                          ${canManageUsers ? `
-                            <button type="button" data-edit-user="${u.id}" class="btn-edit-user text-xs font-semibold text-[#236B88] bg-[#539EB0]/15 px-2.5 py-1.5 rounded-lg mr-1">Modificar</button>
-                            <button type="button" data-del-user="${u.id}" class="btn-del-user text-xs font-semibold text-red-600 border border-red-200 px-2.5 py-1.5 rounded-lg">Eliminar</button>
-                          ` : '<span class="text-xs text-slate-400">Solo lectura</span>'}
-                        </td>
-                      </tr>
-                    `;
-                  }).join('')}
-                </tbody>
-              </table>
-            </div>
-          </main>
-        `;
-      } else if (state.activeMode === 'editor') {
-        mainHtml = `
-          <main class="no-print max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-            <div class="bg-gradient-to-r from-[#236B88] to-[#539EB0] rounded-2xl p-6 text-white shadow-md">
-              <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          ${visibleCommunities.length > 1 ? `
+            <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
                 <div>
-                  <span class="text-teal-100 text-xs font-bold uppercase tracking-wider">Simulador de Gestión • ${FULL_MONTHS[state.selectedMonth]} ${state.selectedYear}</span>
-                  <h1 class="text-2xl sm:text-3xl font-bold mt-1">${escapeHtml(comm.name)}</h1>
-                  <p class="text-sm text-teal-50/90 mt-0.5">${escapeHtml(comm.address)} • ${comm.units} unidades • ${escapeHtml(comm.email)}</p>
-                </div>
-                <button type="button" id="btnGoReport" class="bg-white text-[#236B88] hover:bg-teal-50 font-bold text-sm px-5 py-3 rounded-xl shadow-lg transition">
-                  Generar Informe Ejecutivo →
-                </button>
-              </div>
-              <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-6">
-                <div class="bg-white/15 rounded-xl p-3.5 border border-white/20">
-                  <span class="text-xs text-teal-100">Mantenciones ${MONTHS[state.selectedMonth]}</span>
-                  <div class="text-2xl font-extrabold mt-1">${monthRate}% <span class="text-xs font-normal">(${monthOk}/${monthPlanned})</span></div>
-                </div>
-                <div class="bg-white/15 rounded-xl p-3.5 border border-white/20">
-                  <span class="text-xs text-teal-100">Morosidad Mensual</span>
-                  <div class="text-2xl font-extrabold mt-1">${rec.morosidadPercent}%</div>
-                </div>
-                <div class="bg-white/15 rounded-xl p-3.5 border border-white/20">
-                  <span class="text-xs text-teal-100">Multas Cursadas (Anónimas)</span>
-                  <div class="text-2xl font-extrabold mt-1">${totalFines} <span class="text-xs font-normal">(${finesIncidence}%)</span></div>
-                </div>
-                <div class="bg-white/15 rounded-xl p-3.5 border border-white/20">
-                  <span class="text-xs text-teal-100">Uso Espacios Comunes</span>
-                  <div class="text-2xl font-extrabold mt-1">${totalUses}</div>
+                  <h2 class="text-sm font-extrabold text-slate-800">Comparativa de Comunidades Administradas (${FULL_MONTHS[selectedMonth]} ${selectedYear})</h2>
+                  <p class="text-xs text-slate-500">Haga clic en una comunidad para inspeccionar su detalle gráfico e informe</p>
                 </div>
               </div>
-            </div>
-
-            <!-- Cronograma Anual de Mantenciones -->
-            <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-                <div>
-                  <h2 class="text-lg font-bold text-[#236B88]">Planificación Anual de Mantenciones (${state.selectedYear})</h2>
-                  <p class="text-xs text-slate-500">Haz clic en cada celda para alternar: ✓ Realizada, ✕ No realizada, - Programada.</p>
-                </div>
-              </div>
-              <div class="overflow-x-auto rounded-xl border border-slate-200">
-                <table class="w-full text-sm border-collapse min-w-[760px]">
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs">
                   <thead>
-                    <tr class="bg-slate-50 border-b border-slate-200">
-                      <th class="text-left py-3 px-4 font-semibold text-slate-700">Sistema / Equipamiento</th>
-                      ${MONTHS.map((m, idx) => `<th class="py-3 px-2 text-center font-bold ${idx === state.selectedMonth ? 'bg-[#236B88] text-white' : 'text-slate-700'}">${m}</th>`).join('')}
+                    <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-left">
+                      <th class="py-2.5 px-3 font-bold">Comunidad Residencial</th>
+                      <th class="py-2.5 px-3 font-bold text-center">Unidades</th>
+                      <th class="py-2.5 px-3 font-bold text-center">Mantenciones</th>
+                      <th class="py-2.5 px-3 font-bold text-center">Morosidad</th>
+                      <th class="py-2.5 px-3 font-bold text-center">Multas</th>
+                      <th class="py-2.5 px-3 font-bold">Espacio Líder</th>
+                      <th class="py-2.5 px-3 font-bold text-right">Acción</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100">
-                    ${(comm.maintenanceSchedule || []).map(row => `
-                      <tr>
-                        <td class="py-2.5 px-4 font-medium text-slate-800">${escapeHtml(row.name)}</td>
-                        ${row.months.map((st, mIdx) => {
-                          let badge = `<span class="text-slate-300">·</span>`;
-                          let cls = 'border-dashed border-slate-200';
-                          if (st === 'ok') { badge = '✓'; cls = 'bg-emerald-500/15 text-emerald-600 border-emerald-300'; }
-                          else if (st === 'no') { badge = '✕'; cls = 'bg-red-500/15 text-red-600 border-red-300'; }
-                          else if (st === 'prog') { badge = '-'; cls = 'bg-slate-100 text-slate-600 border-slate-200'; }
-                          return `
-                            <td class="p-1.5 text-center border-l border-slate-100 ${mIdx === state.selectedMonth ? 'bg-[#539EB0]/10' : ''}">
-                              <button type="button" data-maint-row="${row.id}" data-maint-month="${mIdx}" ${!canEditMaint ? 'disabled' : ''} class="maint-cell w-8 h-8 rounded-lg border font-bold ${cls}">${badge}</button>
-                            </td>
-                          `;
-                        }).join('')}
+                    ${multiCommRows.map(row => `
+                      <tr class="${row.id === comm.id ? 'bg-[#539EB0]/10' : 'hover:bg-slate-50'}">
+                        <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(row.name)}</td>
+                        <td class="py-2.5 px-3 text-center text-slate-600">${row.units}</td>
+                        <td class="py-2.5 px-3 text-center">
+                          <span class="px-2 py-0.5 rounded-full font-bold bg-emerald-50 text-emerald-700">${row.maintPct}%</span>
+                        </td>
+                        <td class="py-2.5 px-3 text-center font-bold text-[#236B88]">${row.morosidad}%</td>
+                        <td class="py-2.5 px-3 text-center font-bold text-rose-600">${row.multas}%</td>
+                        <td class="py-2.5 px-3 text-slate-600">${escapeHtml(row.topSpaceName)} (${row.topSpacePct}%)</td>
+                        <td class="py-2.5 px-3 text-right">
+                          <button data-select-comm-dash="${row.id}" class="px-2.5 py-1 rounded-lg bg-[#236B88] text-white font-semibold hover:bg-[#1a5269] cursor-pointer">
+                            Seleccionar
+                          </button>
+                        </td>
                       </tr>
-                    `).join('')}
+                    `).join("")}
                   </tbody>
                 </table>
               </div>
-              ${canEditMaint ? `
-                <form id="addMaintForm" class="mt-4 flex gap-2">
-                  <input type="text" id="newMaintInput" placeholder="Nuevo sistema o mantención..." class="flex-1 text-sm border border-slate-200 rounded-xl px-3.5 py-2" />
-                  <button type="submit" class="bg-[#236B88] text-white text-sm font-semibold px-4 py-2 rounded-xl">+ Agregar</button>
-                </form>
-              ` : ''}
+            </section>
+          ` : ""}
+        </main>
+      `;
+    }
+
+    // =========================================================================
+    // VISTA 1: SIMULADOR / INGRESO MENSUAL
+    // =========================================================================
+    function renderEditorView(comm, report) {
+      if (!comm || !report) return `<div class="p-8 text-center text-slate-500">No hay comunidades asignadas a este usuario.</div>`;
+      const mStats = renderMaintenanceStats(comm);
+
+      return `
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+          <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-100">
+              <div>
+                <h2 class="text-base font-bold text-slate-800">Ficha de Comunidad Residencial — ${FULL_MONTHS[selectedMonth]} ${selectedYear}</h2>
+                <p class="text-xs text-slate-500">Configure los datos generales, correo de requerimientos y logotipo corporativo</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="px-3 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
+                  Subir Logo Personalizado
+                  <input type="file" id="upload-logo" accept="image/*" class="hidden" />
+                </label>
+                ${currentUser?.permissions?.manageCommunities ? `
+                  <button id="btn-add-community" class="px-3 py-1.5 rounded-xl bg-[#539EB0] hover:bg-[#236B88] text-white text-xs font-semibold cursor-pointer">
+                    + Nueva Comunidad
+                  </button>
+                ` : ""}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mt-4">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Nombre Comunidad</label>
+                <input type="text" id="comm-name" value="${escapeHtml(comm.name)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Dirección</label>
+                <input type="text" id="comm-address" value="${escapeHtml(comm.address)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Unidades / Deptos</label>
+                <input type="number" id="comm-units" value="${comm.units}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Correo Requerimientos</label>
+                <input type="email" id="comm-email" value="${escapeHtml(comm.email)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+            </div>
+          </section>
+
+          <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+              <div>
+                <h3 class="text-base font-bold text-[#236B88]">Planificación Anual de Mantenciones (${selectedYear})</h3>
+                <p class="text-xs text-slate-500">Haga clic en cada celda para alternar estado: <span class="text-emerald-600 font-bold">✓ Realizada</span> · <span class="text-rose-600 font-bold">✕ No realizada</span> · <span class="text-slate-600 font-bold">- Programada</span> · <span class="text-slate-400">Vacío (N/A)</span></p>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700">
+                  Cumplimiento ${FULL_MONTHS[selectedMonth]}: ${mStats.pct}% (${mStats.realizadas}/${mStats.totalProgramadas})
+                </div>
+                <button id="btn-add-maint" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold cursor-pointer">
+                  + Agregar Ítem
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                    <th class="text-left py-2.5 px-3 font-bold min-w-[220px]">Sistema / Instalación</th>
+                    ${MONTHS.map((m, idx) => `
+                      <th class="py-2.5 px-1.5 text-center font-bold ${idx === selectedMonth ? 'bg-[#539EB0]/15 text-[#1D5B74]' : ''}">${m}</th>
+                    `).join("")}
+                    <th class="py-2.5 px-2 text-center font-bold">Acción</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${(comm.maintenanceItems || []).map((item, rIdx) => `
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="py-2 px-3 font-medium text-slate-800">
+                        <input type="text" data-maint-name="${rIdx}" value="${escapeHtml(item.name)}" class="w-full bg-transparent border-b border-transparent focus:border-[#539EB0] focus:outline-none py-0.5" />
+                      </td>
+                      ${item.schedule.map((st, mIdx) => {
+                        let badge = `<span class="text-slate-300">·</span>`;
+                        let bg = "";
+                        if (st === "done") { badge = `<span class="text-emerald-600 font-black text-sm">✓</span>`; bg = "bg-emerald-50/70"; }
+                        else if (st === "pending") { badge = `<span class="text-rose-600 font-black text-sm">✕</span>`; bg = "bg-rose-50/70"; }
+                        else if (st === "sched") { badge = `<span class="text-slate-600 font-bold">-</span>`; }
+                        return `
+                          <td class="p-1 text-center ${mIdx === selectedMonth ? 'ring-1 ring-inset ring-[#539EB0]/40' : ''}">
+                            <button data-toggle-maint="${rIdx}-${mIdx}" class="w-7 h-7 rounded-lg ${bg} hover:bg-slate-200/70 flex items-center justify-center mx-auto transition cursor-pointer">
+                              ${badge}
+                            </button>
+                          </td>
+                        `;
+                      }).join("")}
+                      <td class="p-1 text-center">
+                        <button data-del-maint="${rIdx}" class="text-rose-500 hover:text-rose-700 text-xs font-bold px-2 py-1 cursor-pointer">✕</button>
+                      </td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-bold text-slate-800">Novedades del Mes (Con soporte de Imagen, Link y Código QR)</h3>
+                <p class="text-xs text-slate-500">Registre hitos operativos, mejoras o comunicados relevantes del período</p>
+              </div>
+              <button id="btn-add-novedad" class="px-3 py-1.5 rounded-xl bg-[#236B88] hover:bg-[#1a5269] text-white text-xs font-semibold cursor-pointer">
+                + Agregar Novedad
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${(report.novedades || []).map((nov, idx) => `
+                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3 relative">
+                  <div class="flex items-center justify-between gap-2">
+                    <input type="text" data-nov-field="${idx}-titulo" value="${escapeHtml(nov.titulo)}" placeholder="Título de la novedad" class="flex-1 font-bold text-xs text-slate-800 bg-white px-3 py-1.5 rounded-lg border border-slate-300" />
+                    <button data-del-nov="${idx}" class="text-rose-500 hover:text-rose-700 text-xs font-bold px-2">Eliminar</button>
+                  </div>
+                  <textarea data-nov-field="${idx}-detalle" rows="2" placeholder="Descripción detallada..." class="w-full text-xs text-slate-700 bg-white px-3 py-1.5 rounded-lg border border-slate-300">${escapeHtml(nov.detalle)}</textarea>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Enlace Digital (URL)</label>
+                      <input type="url" data-nov-field="${idx}-link" value="${escapeHtml(nov.link || '')}" placeholder="https://..." class="w-full text-xs bg-white px-2.5 py-1.5 rounded-lg border border-slate-300" />
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Imagen de Respaldo</label>
+                      <div class="flex items-center gap-1.5">
+                        <label class="flex-1 text-center px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                          Subir Foto
+                          <input type="file" data-nov-img="${idx}" accept="image/*" class="hidden" />
+                        </label>
+                        <label class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-700 bg-white px-2 py-1.5 rounded-lg border border-slate-300 cursor-pointer">
+                          <input type="checkbox" data-nov-qr="${idx}" ${nov.mostrarQr ? 'checked' : ''} />
+                          QR
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                  ${(nov.imagen || (nov.mostrarQr && nov.link)) ? `
+                    <div class="flex items-center gap-3 pt-2 border-t border-slate-200/80">
+                      ${nov.imagen ? `<img src="${nov.imagen}" class="h-14 w-20 object-cover rounded-lg border border-slate-200" />` : ""}
+                      ${(nov.mostrarQr && nov.link) ? `
+                        <div class="flex items-center gap-2">
+                          <img src="${getQrImageUrl(nov.link, 90)}" alt="QR" class="h-14 w-14 rounded border border-slate-200 bg-white p-0.5" />
+                          <span class="text-[10px] text-slate-500 max-w-[140px] truncate">${escapeHtml(nov.link)}</span>
+                        </div>
+                      ` : ""}
+                    </div>
+                  ` : ""}
+                </div>
+              `).join("")}
+            </div>
+          </section>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-800">Multas del Mes (Anónimo)</h3>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">Sin datos de residentes</span>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">% Unidades Multadas en el Mes</label>
+                <input type="number" step="0.1" id="input-multas-pct" value="${report.multasPorcentaje}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-rose-600" />
+              </div>
+              <div class="space-y-2 pt-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold text-slate-600">Causales más frecuentes (%)</span>
+                  <button id="btn-add-multa" class="text-[11px] font-semibold text-[#236B88] hover:underline cursor-pointer">+ Causal</button>
+                </div>
+                ${(report.multasFrecuentes || []).map((mf, i) => `
+                  <div class="flex items-center gap-1.5">
+                    <input type="text" data-multa-causa="${i}" value="${escapeHtml(mf.causa)}" class="flex-1 text-xs px-2.5 py-1.5 rounded-lg border border-slate-300" />
+                    <input type="number" data-multa-pct="${i}" value="${mf.porcentaje}" class="w-16 text-xs text-center font-bold px-1.5 py-1.5 rounded-lg border border-slate-300" />
+                    <button data-del-multa="${i}" class="text-rose-500 text-xs font-bold px-1">✕</button>
+                  </div>
+                `).join("")}
+              </div>
             </section>
 
-            <!-- Novedades y Normativa Ley 21.442 -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-                <h2 class="text-lg font-bold text-[#236B88] mb-3">Novedades del Mes (${FULL_MONTHS[state.selectedMonth]})</h2>
-                <div class="space-y-2.5 mb-4">
-                  ${(rec.news || []).map(n => `
-                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between gap-2">
+            <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+              <h3 class="text-sm font-bold text-slate-800">Morosidad Mensual (%)</h3>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Morosidad ${FULL_MONTHS[selectedMonth]} ${selectedYear} (%)</label>
+                <input type="number" step="0.1" id="input-morosidad-actual" value="${report.morosidadActual}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-[#236B88]" />
+              </div>
+              <div class="pt-1">
+                <span class="block text-[11px] font-semibold text-slate-500 mb-1">Evolución Anual de Morosidad</span>
+                ${renderMorosidadChartSvg(report.morosidadHistorica, selectedMonth)}
+              </div>
+            </section>
+
+            <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-800">Uso de Espacios Comunes</h3>
+                <button id="btn-add-espacio" class="text-[11px] font-semibold text-[#236B88] hover:underline cursor-pointer">+ Espacio</button>
+              </div>
+              <div class="space-y-2">
+                ${(report.espaciosComunes || []).map((ec, i) => `
+                  <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                    <div class="flex items-center gap-1.5">
+                      <input type="text" data-ec-nombre="${i}" value="${escapeHtml(ec.nombre)}" class="flex-1 text-xs font-semibold bg-white px-2 py-1 rounded border border-slate-300" />
+                      <button data-del-ec="${i}" class="text-rose-500 text-xs font-bold px-1">✕</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
                       <div>
-                        <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#539EB0]/15 text-[#236B88]">${escapeHtml(n.category)}</span>
-                        <h3 class="text-sm font-bold text-slate-800 mt-1">${escapeHtml(n.title)}</h3>
-                        <p class="text-xs text-slate-600 mt-0.5">${escapeHtml(n.detail)}</p>
+                        <span class="text-[10px] text-slate-500">N° Reservas/Usos</span>
+                        <input type="number" data-ec-usos="${i}" value="${ec.usos}" class="w-full text-xs bg-white px-2 py-1 rounded border border-slate-300 font-bold" />
                       </div>
-                      ${canEditMonthly ? `<button type="button" data-del-news="${n.id}" class="btn-del-news text-xs text-red-500 font-bold">✕</button>` : ''}
+                      <div>
+                        <span class="text-[10px] text-slate-500">% Participación</span>
+                        <input type="number" data-ec-pct="${i}" value="${ec.porcentaje}" class="w-full text-xs bg-white px-2 py-1 rounded border border-slate-300 font-bold text-[#236B88]" />
+                      </div>
                     </div>
-                  `).join('')}
-                </div>
-                ${canEditMonthly ? `
-                  <form id="addNewsForm" class="space-y-2 pt-3 border-t border-slate-100">
-                    <div class="flex gap-2">
-                      <select id="newsCatInput" class="text-xs font-semibold border border-slate-200 rounded-xl px-2.5 py-2 bg-slate-50">
-                        <option>Comunidad</option><option>Seguridad</option><option>Mejora</option><option>Mantención</option>
-                      </select>
-                      <input type="text" id="newsTitleInput" placeholder="Título de la novedad..." class="flex-1 text-xs border border-slate-200 rounded-xl px-3 py-2" />
-                    </div>
-                    <div class="flex gap-2">
-                      <input type="text" id="newsDetailInput" placeholder="Detalle breve..." class="flex-1 text-xs border border-slate-200 rounded-xl px-3 py-2" />
-                      <button type="submit" class="bg-[#236B88] text-white text-xs font-semibold px-4 py-2 rounded-xl">+ Agregar</button>
-                    </div>
-                  </form>
-                ` : ''}
-              </section>
-
-              <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-                <h2 class="text-lg font-bold text-[#236B88] mb-3">Normativa a Recordar (Ley 21.442)</h2>
-                <div class="flex flex-wrap gap-1.5 mb-3">
-                  ${LEY_21442_TEMPLATES.map(tpl => {
-                    const active = (rec.selectedLaws || []).includes(tpl.id);
-                    return `<button type="button" data-law-id="${tpl.id}" class="btn-toggle-law text-xs font-medium px-2.5 py-1.5 rounded-lg border ${active ? 'bg-[#236B88] text-white border-[#236B88]' : 'bg-slate-50 text-slate-700 border-slate-200'}">${active ? '✓' : '+'} ${escapeHtml(tpl.category)}</button>`;
-                  }).join('')}
-                </div>
-                <textarea id="customLawTextarea" rows="3" ${!canEditMonthly ? 'disabled' : ''} placeholder="Nota adicional manual del Reglamento..." class="w-full text-xs border border-slate-200 rounded-xl p-2.5">${escapeHtml(rec.customLawNote || '')}</textarea>
-              </section>
-            </div>
-
-            <!-- Multas Anónimas, Morosidad y Espacios Comunes -->
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                <h2 class="text-base font-bold text-[#236B88] mb-2">Multas del Mes (${finesIncidence}%)</h2>
-                <div class="space-y-2 mb-3">
-                  ${finesList.map(f => `
-                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-                      <span class="font-semibold truncate pr-2">${escapeHtml(f.reason)}</span>
-                      <span class="font-extrabold text-[#236B88]">${f.pct}% (${f.count})</span>
-                    </div>
-                  `).join('')}
-                </div>
-                ${canEditMonthly ? `
-                  <form id="addFineForm" class="flex gap-1.5">
-                    <input type="text" id="fineReasonInput" placeholder="Causal frecuente..." class="flex-1 text-xs border border-slate-200 rounded-xl px-2.5 py-1.5" />
-                    <input type="number" id="fineCountInput" value="1" min="1" class="w-14 text-xs text-center border border-slate-200 rounded-xl" />
-                    <button type="submit" class="bg-[#236B88] text-white text-xs font-bold px-3 py-1.5 rounded-xl">+</button>
-                  </form>
-                ` : ''}
-              </section>
-
-              <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                <h2 class="text-base font-bold text-[#236B88] mb-2">Morosidad Mensual (%)</h2>
-                <div class="grid grid-cols-2 gap-2 mb-3">
-                  <div>
-                    <label class="text-[11px] font-bold text-slate-600">Mes Actual (%)</label>
-                    <input type="number" step="0.1" id="morosidadInput" ${!canEditMonthly ? 'disabled' : ''} value="${rec.morosidadPercent}" class="w-full text-lg font-extrabold text-[#236B88] border border-slate-200 rounded-lg px-2.5 py-1" />
                   </div>
-                  <div>
-                    <label class="text-[11px] font-bold text-slate-600">Mes Anterior (%)</label>
-                    <input type="number" step="0.1" id="prevMorosidadInput" ${!canEditMonthly ? 'disabled' : ''} value="${rec.previousMorosidadPercent}" class="w-full text-lg font-extrabold text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1" />
-                  </div>
-                </div>
-                ${buildMorosidadSvg(comm, state.selectedYear, state.selectedMonth, 'h-28')}
-              </section>
-
-              <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                <h2 class="text-base font-bold text-[#236B88] mb-2">Espacios Comunes (${totalUses} usos)</h2>
-                <div class="space-y-2 mb-3">
-                  ${areasList.map(a => `
-                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-                      <span class="font-semibold">${escapeHtml(a.name)}</span>
-                      <span class="font-extrabold text-[#236B88]">${a.pct}% (${a.uses})</span>
-                    </div>
-                  `).join('')}
-                </div>
-                ${canEditMonthly ? `
-                  <form id="addAreaForm" class="flex gap-1.5">
-                    <input type="text" id="areaNameInput" placeholder="Espacio común..." class="flex-1 text-xs border border-slate-200 rounded-xl px-2.5 py-1.5" />
-                    <input type="number" id="areaUsesInput" value="10" min="0" class="w-16 text-xs text-center border border-slate-200 rounded-xl" />
-                    <button type="submit" class="bg-[#236B88] text-white text-xs font-bold px-3 py-1.5 rounded-xl">+</button>
-                  </form>
-                ` : ''}
-              </section>
-            </div>
-          </main>
-        `;
-      } else {
-        // VISTA INFORME EJECUTIVO (OPTIMIZADO PARA MÁXIMO 2 PLANAS EN PDF / IMPRESIÓN)
-        mainHtml = `
-          <div class="print-wrapper max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-            <article class="print-container bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden">
-              <!-- PLAN 1: ENCABEZADO + KPIs + NOVEDADES + CRONOGRAMA ANUAL -->
-              <div class="print-header border-b-4 border-[#539EB0] bg-gradient-to-r from-white via-slate-50 to-[#539EB0]/10 p-6 sm:p-8">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div>${getAndreuLogoSvg('h-14 sm:h-16')}</div>
-                  <div class="sm:text-right">
-                    <span class="inline-block text-[11px] font-bold uppercase tracking-widest text-[#236B88] bg-[#539EB0]/15 px-2.5 py-0.5 rounded-full">
-                      Informe Mensual de Gestión
-                    </span>
-                    <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">${escapeHtml(comm.name)}</h1>
-                    <p class="text-xs sm:text-sm font-semibold text-[#236B88]">Período: ${FULL_MONTHS[state.selectedMonth]} ${state.selectedYear}</p>
-                    <p class="text-[11px] text-slate-500">${escapeHtml(comm.address)} • ${comm.units} Unidades</p>
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-4 gap-2.5 mt-4 pt-3.5 border-t border-slate-200/80">
-                  <div class="print-compact-card bg-white rounded-xl p-2.5 border border-slate-200/80">
-                    <span class="text-[10px] font-semibold text-slate-500 block">Mantenciones ${MONTHS[state.selectedMonth]}</span>
-                    <span class="text-lg font-extrabold text-emerald-600">${monthRate}%</span>
-                  </div>
-                  <div class="print-compact-card bg-white rounded-xl p-2.5 border border-slate-200/80">
-                    <span class="text-[10px] font-semibold text-slate-500 block">Morosidad del Mes</span>
-                    <span class="text-lg font-extrabold text-[#236B88]">${rec.morosidadPercent}%</span>
-                  </div>
-                  <div class="print-compact-card bg-white rounded-xl p-2.5 border border-slate-200/80">
-                    <span class="text-[10px] font-semibold text-slate-500 block">Multas Cursadas</span>
-                    <span class="text-lg font-extrabold text-amber-600">${finesIncidence}%</span>
-                  </div>
-                  <div class="print-compact-card bg-white rounded-xl p-2.5 border border-slate-200/80">
-                    <span class="text-[10px] font-semibold text-slate-500 block">Espacio Más Usado</span>
-                    <span class="text-sm font-extrabold text-slate-800 truncate block">${topSpace ? escapeHtml(topSpace.name) : 'N/A'}</span>
-                  </div>
-                </div>
+                `).join("")}
               </div>
+            </section>
+          </div>
 
-              <div class="print-body p-6 sm:p-8 space-y-6">
-                <section class="page-break-inside-avoid">
-                  <h2 class="print-section-title text-base sm:text-lg font-extrabold text-[#236B88] border-b border-slate-200 pb-1.5 mb-3">1. Novedades y Gestión Operativa del Mes</h2>
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                    ${(rec.news || []).length ? rec.news.map(n => `
-                      <div class="print-compact-card p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
-                        <div class="flex items-center gap-2 mb-0.5">
-                          <span class="inline-block text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#236B88] text-white">${escapeHtml(n.category)}</span>
-                          <h3 class="text-xs sm:text-sm font-bold text-slate-900">${escapeHtml(n.title)}</h3>
-                        </div>
-                        <p class="text-[11px] sm:text-xs text-slate-600 leading-snug">${escapeHtml(n.detail)}</p>
-                      </div>
-                    `).join('') : '<p class="text-xs text-slate-500 italic">Operación normal durante el período.</p>'}
+          <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-[#236B88]">Evidencia Fotográfica, Enlaces Digitales y Códigos QR</h3>
+                <p class="text-xs text-slate-500">Suba fotografías, adjunte enlaces a certificados o actas y genere códigos QR escaneables para el informe</p>
+              </div>
+              <button id="btn-add-galeria" class="px-3 py-1.5 rounded-xl bg-[#539EB0] hover:bg-[#236B88] text-white text-xs font-semibold cursor-pointer">
+                + Agregar Recurso Visual / QR
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${(report.galeriaQr || []).map((item, idx) => `
+                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <select data-gal-field="${idx}-seccion" class="text-[11px] font-bold text-[#236B88] bg-white px-2 py-1 rounded border border-slate-300">
+                      ${["Mantenciones", "Novedades", "Espacios Comunes", "Normativa", "Comunidad"].map(s => `<option value="${s}" ${item.seccion === s ? 'selected' : ''}>${s}</option>`).join("")}
+                    </select>
+                    <button data-del-gal="${idx}" class="text-rose-500 hover:text-rose-700 text-xs font-bold">Eliminar</button>
                   </div>
-                </section>
-
-                <section class="page-break-inside-avoid">
-                  <div class="flex items-center justify-between border-b border-slate-200 pb-1.5 mb-3">
-                    <h2 class="print-section-title text-base sm:text-lg font-extrabold text-[#236B88] !border-0 !pb-0 !mb-0">2. Planificación de mantenciones según calendario (${state.selectedYear})</h2>
-                    <div class="flex items-center gap-2.5 text-[11px]">
-                      <span class="font-bold text-emerald-600">✓ Realizada</span>
-                      <span class="font-bold text-red-600">✕ No realizada</span>
-                      <span class="font-semibold text-slate-500">- Programada</span>
+                  <input type="text" data-gal-field="${idx}-titulo" value="${escapeHtml(item.titulo)}" placeholder="Título del recurso o fotografía" class="w-full text-xs font-bold bg-white px-2.5 py-1.5 rounded-lg border border-slate-300" />
+                  <input type="text" data-gal-field="${idx}-descripcion" value="${escapeHtml(item.descripcion || '')}" placeholder="Breve descripción..." class="w-full text-xs bg-white px-2.5 py-1.5 rounded-lg border border-slate-300" />
+                  <input type="url" data-gal-field="${idx}-link" value="${escapeHtml(item.link || '')}" placeholder="Enlace URL (genera QR automático)" class="w-full text-xs bg-white px-2.5 py-1.5 rounded-lg border border-slate-300" />
+                  <div class="flex items-center justify-between pt-1">
+                    <label class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                      Subir Imagen
+                      <input type="file" data-gal-img="${idx}" accept="image/*" class="hidden" />
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                      <input type="checkbox" data-gal-qr="${idx}" ${item.mostrarQr ? 'checked' : ''} />
+                      Mostrar Código QR
+                    </label>
+                  </div>
+                  ${(item.imagen || (item.mostrarQr && item.link)) ? `
+                    <div class="flex items-center gap-3 pt-2 border-t border-slate-200">
+                      ${item.imagen ? `<img src="${item.imagen}" class="h-16 w-24 object-cover rounded-lg border border-slate-200" />` : ""}
+                      ${(item.mostrarQr && item.link) ? `<img src="${getQrImageUrl(item.link, 100)}" alt="QR" class="h-16 w-16 rounded-lg border border-slate-200 bg-white p-1" />` : ""}
                     </div>
-                  </div>
-                  <div class="overflow-x-auto rounded-xl border border-slate-200">
-                    <table class="print-table w-full text-xs border-collapse">
-                      <thead>
-                        <tr class="bg-slate-50 border-b border-slate-200">
-                          <th class="text-left py-2 px-3 font-bold text-slate-700">Sistema / Servicio</th>
-                          ${MONTHS.map((m, idx) => `<th class="py-2 px-1 text-center font-bold ${idx === state.selectedMonth ? 'bg-[#236B88] text-white' : 'text-slate-700'}">${m}</th>`).join('')}
-                        </tr>
-                      </thead>
-                      <tbody class="divide-y divide-slate-200/80">
-                        ${(comm.maintenanceSchedule || []).map(row => `
-                          <tr>
-                            <td class="py-1.5 px-3 font-medium text-slate-800">${escapeHtml(row.name)}</td>
-                            ${row.months.map((st, mIdx) => `
-                              <td class="py-1.5 px-1 text-center border-l border-slate-100 ${mIdx === state.selectedMonth ? 'bg-[#539EB0]/10' : ''}">
-                                ${st === 'ok' ? '<span class="status-badge inline-flex items-center justify-center w-5 h-5 rounded bg-emerald-50 text-emerald-600 font-extrabold">✓</span>' : ''}
-                                ${st === 'no' ? '<span class="status-badge inline-flex items-center justify-center w-5 h-5 rounded bg-red-50 text-red-600 font-extrabold">✕</span>' : ''}
-                                ${st === 'prog' ? '<span class="text-slate-700 font-bold">-</span>' : ''}
-                              </td>
-                            `).join('')}
-                          </tr>
-                        `).join('')}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
+                  ` : ""}
+                </div>
+              `).join("")}
+            </div>
+          </section>
 
-                <!-- PLANA 2: MULTAS + MOROSIDAD + ESPACIOS COMUNES + LEY 21.442 + CONTACTO -->
-                <div class="print-page-2 space-y-5">
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 page-break-inside-avoid">
-                    <section class="print-compact-card p-4 rounded-2xl border border-slate-200 bg-slate-50/60">
-                      <h2 class="print-section-title text-sm sm:text-base font-extrabold text-[#236B88] mb-1.5">3. Multas del Mes (Estadística General • ${finesIncidence}%)</h2>
-                      <p class="text-[10px] text-slate-500 mb-2">Distribución por causal frecuente sin datos personales de residentes.</p>
-                      <div class="space-y-2">
-                        ${finesList.map(f => `
-                          <div>
-                            <div class="flex justify-between text-[11px] font-semibold text-slate-700 mb-0.5">
-                              <span>${escapeHtml(f.reason)}</span>
-                              <span class="text-[#236B88] font-bold">${f.pct}%</span>
-                            </div>
-                            <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                              <div class="bg-[#539EB0] h-full rounded-full" style="width: ${f.pct}%"></div>
-                            </div>
-                          </div>
-                        `).join('')}
-                      </div>
-                    </section>
-
-                    <section class="print-compact-card p-4 rounded-2xl border border-slate-200 bg-slate-50/60">
-                      <div class="flex items-center justify-between mb-1.5">
-                        <h2 class="print-section-title text-sm sm:text-base font-extrabold text-[#236B88] !mb-0 !pb-0">4. Evolución de Morosidad (%)</h2>
-                        <span class="text-xs font-extrabold text-[#236B88] bg-white px-2 py-0.5 rounded border border-slate-200">Actual: ${rec.morosidadPercent}% (Ant: ${rec.previousMorosidadPercent}%)</span>
-                      </div>
-                      <div class="bg-white p-1.5 rounded-xl border border-slate-200">
-                        ${buildMorosidadSvg(comm, state.selectedYear, state.selectedMonth, 'h-24')}
-                      </div>
-                      ${rec.morosidadNotes ? `<p class="text-[10px] text-slate-600 mt-1.5">${escapeHtml(rec.morosidadNotes)}</p>` : ''}
-                    </section>
-                  </div>
-
-                  <section class="page-break-inside-avoid">
-                    <h2 class="print-section-title text-base sm:text-lg font-extrabold text-[#236B88] border-b border-slate-200 pb-1.5 mb-2.5">5. Uso de Espacios Comunes (${FULL_MONTHS[state.selectedMonth]} • ${totalUses} usos)</h2>
-                    <div class="print-compact-card grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-slate-50/70 p-4 rounded-2xl border border-slate-200">
-                      <div class="md:col-span-4">${buildDonutSvg(areasList, totalUses)}</div>
-                      <div class="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        ${areasList.map((a, i) => `
-                          <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-slate-200/80 text-xs">
-                            <div class="flex items-center gap-2 truncate pr-1">
-                              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${PIE_COLORS[i % PIE_COLORS.length]}"></span>
-                              <span class="font-bold text-slate-800 truncate">${escapeHtml(a.name)}</span>
-                            </div>
-                            <span class="font-extrabold text-[#236B88] shrink-0">${a.uses} (${a.pct}%)</span>
-                          </div>
-                        `).join('')}
-                      </div>
-                    </div>
-                  </section>
-
-                  <section class="page-break-inside-avoid">
-                    <h2 class="print-section-title text-base sm:text-lg font-extrabold text-[#236B88] border-b border-slate-200 pb-1.5 mb-2.5">6. Normativa a Recordar – Ley 21.442</h2>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                      ${LEY_21442_TEMPLATES.filter(t => (rec.selectedLaws || []).includes(t.id)).map(law => `
-                        <div class="print-compact-card p-3 rounded-xl bg-[#236B88]/[0.04] border-l-4 border-[#236B88]">
-                          <span class="text-[10px] font-extrabold text-[#236B88] uppercase block">${escapeHtml(law.category)} — ${escapeHtml(law.title)}</span>
-                          <p class="text-[11px] text-slate-700 mt-0.5 leading-snug">“${escapeHtml(law.text)}”</p>
-                        </div>
-                      `).join('')}
-                    </div>
-                    ${rec.customLawNote ? `
-                      <div class="print-compact-card mt-2.5 p-3 rounded-xl bg-amber-50/70 border-l-4 border-amber-500">
-                        <span class="text-[10px] font-extrabold text-amber-800 uppercase">Recordatorio Específico</span>
-                        <p class="text-[11px] text-slate-800 mt-0.5 leading-snug">${escapeHtml(rec.customLawNote)}</p>
-                      </div>
-                    ` : ''}
-                  </section>
-
-                  <section class="print-compact-card page-break-inside-avoid rounded-2xl bg-gradient-to-r from-[#236B88] to-[#539EB0] p-4 sm:p-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
+          <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-800">Normativa a Recordar — Ley N° 21.442 de Copropiedad Inmobiliaria</h3>
+              <p class="text-xs text-slate-500">Seleccione artículos recurrentes y/o redacte un recordatorio personalizado para la comunidad</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              ${LEY_21442_TEMPLATES.map(tpl => {
+                const checked = (report.normativaSeleccionada || []).includes(tpl.id);
+                return `
+                  <label class="flex items-start gap-3 p-3 rounded-xl border ${checked ? 'border-[#539EB0] bg-[#539EB0]/5' : 'border-slate-200'} cursor-pointer">
+                    <input type="checkbox" data-ley-id="${tpl.id}" ${checked ? 'checked' : ''} class="mt-1" />
                     <div>
-                      <h2 class="text-base sm:text-lg font-extrabold">¿Tienes algún requerimiento?</h2>
-                      <p class="text-xs text-teal-50/95">Escríbenos directamente al correo asignado de <strong>${escapeHtml(comm.name)}</strong>: <span class="font-mono underline">${escapeHtml(comm.email)}</span></p>
+                      <div class="text-xs font-bold text-slate-800">${tpl.articulo}</div>
+                      <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">${tpl.texto}</p>
                     </div>
-                    <a href="${mailtoHref}" class="inline-flex items-center justify-center bg-white text-[#236B88] hover:bg-teal-50 font-bold text-xs px-4 py-2.5 rounded-xl shadow transition shrink-0">
-                      Enviar Correo a Administración
-                    </a>
-                  </section>
+                  </label>
+                `;
+              }).join("")}
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Recordatorio o Nota Manual Adicional</label>
+              <textarea id="input-normativa-manual" rows="2" placeholder="Escriba aquí instrucciones particulares, horarios o avisos del reglamento interno..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">${escapeHtml(report.normativaManual || '')}</textarea>
+            </div>
+          </section>
+        </main>
+      `;
+    }
+
+    // =========================================================================
+    // VISTA 2: INFORME EJECUTIVO (OPTIMIZADO MÁXIMO 2 PLANAS PARA PDF)
+    // =========================================================================
+    function renderReportView(comm, report) {
+      if (!comm || !report) return `<div class="p-8 text-center text-slate-500">No hay informe disponible.</div>`;
+      const mStats = renderMaintenanceStats(comm);
+      const selectedLaws = LEY_21442_TEMPLATES.filter(t => (report.normativaSeleccionada || []).includes(t.id));
+      const mailSubject = encodeURIComponent(`Requerimiento ${comm.name} - Informe ${FULL_MONTHS[selectedMonth]} ${selectedYear}`);
+      const mailtoHref = `mailto:${comm.email}?subject=${mailSubject}`;
+      const contactQr = getQrImageUrl(mailtoHref, 110);
+
+      return `
+        <div class="py-4 px-2 sm:px-6">
+          <div class="print-container max-w-[820px] mx-auto bg-white shadow-xl border border-slate-200 rounded-2xl overflow-hidden">
+            
+            <!-- ==================== PLANA 1 ==================== -->
+            <div class="p-6 sm:p-8 space-y-5">
+              <div class="flex items-center justify-between border-b-2 border-[#539EB0] pb-3.5">
+                <div>
+                  ${renderLogoSvg("h-11")}
+                </div>
+                <div class="text-right">
+                  <span class="inline-block px-2.5 py-0.5 rounded-full bg-[#539EB0]/15 text-[#1D5B74] text-[10px] font-bold uppercase tracking-wider">
+                    Informe Mensual de Gestión
+                  </span>
+                  <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">${escapeHtml(comm.name)}</h1>
+                  <p class="text-xs text-slate-500">${escapeHtml(comm.address)} · Período: <strong class="text-slate-700">${FULL_MONTHS[selectedMonth]} ${selectedYear}</strong></p>
                 </div>
               </div>
-            </article>
-          </div>
-        `;
-      }
 
-      // MODAL USUARIO (ASIGNAR / MODIFICAR)
-      const userModalHtml = state.editingUserModal ? `
-        <div class="no-print fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4">
-          <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
-            <h3 class="text-lg font-extrabold text-[#236B88] mb-4">
-              ${state.editingUserModal.isNew ? 'Asignar Nuevo Usuario' : 'Modificar Usuario'}
-            </h3>
-            <form id="saveUserForm" class="space-y-3">
-              <input type="text" id="uName" required placeholder="Nombre completo" value="${escapeHtml(state.editingUserModal.data.name)}" class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2" />
-              <input type="email" id="uEmail" required placeholder="Correo electrónico" value="${escapeHtml(state.editingUserModal.data.email)}" class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2" />
-              <div class="grid grid-cols-2 gap-2">
-                <input type="text" id="uPos" placeholder="Cargo" value="${escapeHtml(state.editingUserModal.data.position)}" class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2" />
-                <input type="text" id="uPass" required placeholder="Contraseña" value="${escapeHtml(state.editingUserModal.data.password)}" class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2" />
+              <div class="grid grid-cols-4 gap-3">
+                <div class="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200">
+                  <div class="text-[10px] font-bold uppercase text-emerald-700">Mantenciones Mes</div>
+                  <div class="text-xl font-black text-emerald-800 mt-0.5">${mStats.pct}%</div>
+                  <div class="text-[10px] text-emerald-600">${mStats.realizadas} de ${mStats.totalProgramadas} ejecutadas</div>
+                </div>
+                <div class="p-3 rounded-xl bg-sky-50/80 border border-sky-200">
+                  <div class="text-[10px] font-bold uppercase text-[#1D5B74]">Morosidad</div>
+                  <div class="text-xl font-black text-[#1D5B74] mt-0.5">${report.morosidadActual}%</div>
+                  <div class="text-[10px] text-slate-500">Sobre cartera mensual</div>
+                </div>
+                <div class="p-3 rounded-xl bg-rose-50/80 border border-rose-200">
+                  <div class="text-[10px] font-bold uppercase text-rose-700">Multas Aplicadas</div>
+                  <div class="text-xl font-black text-rose-800 mt-0.5">${report.multasPorcentaje}%</div>
+                  <div class="text-[10px] text-rose-600">De ${comm.units} unidades</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <div class="text-[10px] font-bold uppercase text-slate-600">Espacio Más Usado</div>
+                  <div class="text-sm font-extrabold text-slate-800 mt-1 truncate">
+                    ${(report.espaciosComunes && report.espaciosComunes[0]) ? escapeHtml(report.espaciosComunes[0].nombre) : "Sin registros"}
+                  </div>
+                  <div class="text-[10px] text-slate-500">
+                    ${(report.espaciosComunes && report.espaciosComunes[0]) ? `${report.espaciosComunes[0].porcentaje}% (${report.espaciosComunes[0].usos} usos)` : ""}
+                  </div>
+                </div>
               </div>
-              <div class="grid grid-cols-2 gap-2">
-                <select id="uRole" class="text-sm border border-slate-200 rounded-xl px-3 py-2">
-                  <option value="super_admin" ${state.editingUserModal.data.role === 'super_admin' ? 'selected' : ''}>Super Admin</option>
-                  <option value="community_admin" ${state.editingUserModal.data.role === 'community_admin' ? 'selected' : ''}>Admin. Comunidad</option>
-                  <option value="committee_viewer" ${state.editingUserModal.data.role === 'committee_viewer' ? 'selected' : ''}>Comité (Lectura)</option>
-                </select>
-                <select id="uStatus" class="text-sm border border-slate-200 rounded-xl px-3 py-2">
-                  <option value="active" ${state.editingUserModal.data.status === 'active' ? 'selected' : ''}>Activo</option>
-                  <option value="suspended" ${state.editingUserModal.data.status === 'suspended' ? 'selected' : ''}>Suspendido</option>
-                </select>
+
+              <div class="avoid-break">
+                <div class="flex items-center justify-between mb-2">
+                  <h2 class="text-sm font-extrabold text-[#236B88]">Planificación de Mantenciones según Calendario (${selectedYear})</h2>
+                  <div class="flex items-center gap-3 text-[10px] text-slate-600">
+                    <span><strong class="text-emerald-600">✓</strong> Realizada</span>
+                    <span><strong class="text-rose-600">✕</strong> No realizada</span>
+                    <span><strong>-</strong> Programada</span>
+                  </div>
+                </div>
+                <table class="w-full text-[10.5px] border border-slate-200 rounded-lg overflow-hidden">
+                  <thead>
+                    <tr class="bg-[#236B88] text-white">
+                      <th class="text-left py-1.5 px-2.5 font-semibold">Sistema / Área</th>
+                      ${MONTHS.map((m, idx) => `<th class="py-1.5 px-1 text-center font-semibold ${idx === selectedMonth ? 'bg-[#16495e] underline' : ''}">${m}</th>`).join("")}
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200">
+                    ${(comm.maintenanceItems || []).map((item, idx) => `
+                      <tr class="${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'}">
+                        <td class="py-1 px-2.5 font-medium text-slate-800">${escapeHtml(item.name)}</td>
+                        ${item.schedule.map((st, mIdx) => {
+                          let cell = "";
+                          if (st === "done") cell = `<span class="text-emerald-600 font-black">✓</span>`;
+                          else if (st === "pending") cell = `<span class="text-rose-600 font-black">✕</span>`;
+                          else if (st === "sched") cell = `<span class="text-slate-500 font-bold">-</span>`;
+                          return `<td class="py-1 px-1 text-center ${mIdx === selectedMonth ? 'bg-[#539EB0]/10' : ''}">${cell}</td>`;
+                        }).join("")}
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
               </div>
-              <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5 text-xs">
-                <div class="font-bold text-slate-700">Comunidades Asignadas:</div>
-                ${state.communities.map(c => `
-                  <label class="flex items-center gap-2">
-                    <input type="checkbox" name="uComms" value="${c.id}" ${state.editingUserModal.data.assignedCommunities.includes(c.id) ? 'checked' : ''} />
-                    <span>${escapeHtml(c.name)}</span>
-                  </label>
-                `).join('')}
+
+              <div class="avoid-break">
+                <h2 class="text-sm font-extrabold text-[#236B88] mb-2 border-b border-slate-200 pb-1">Novedades y Gestión Operativa del Mes</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  ${(report.novedades || []).map(nov => `
+                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 flex flex-col justify-between gap-2">
+                      <div>
+                        <h3 class="text-xs font-bold text-slate-900">${escapeHtml(nov.titulo)}</h3>
+                        <p class="text-[11px] text-slate-600 mt-1 leading-snug">${escapeHtml(nov.detalle)}</p>
+                      </div>
+                      ${(nov.imagen || (nov.mostrarQr && nov.link) || nov.link) ? `
+                        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70">
+                          ${nov.imagen ? `<img src="${nov.imagen}" class="h-12 w-16 object-cover rounded border border-slate-200" />` : ""}
+                          ${nov.link ? `<a href="${escapeHtml(nov.link)}" target="_blank" class="text-[10px] text-[#236B88] font-semibold underline truncate flex-1">${escapeHtml(nov.link)}</a>` : ""}
+                          ${(nov.mostrarQr && nov.link) ? `<img src="${getQrImageUrl(nov.link, 75)}" alt="QR" class="h-12 w-12 rounded border border-slate-200 bg-white p-0.5 shrink-0" />` : ""}
+                        </div>
+                      ` : ""}
+                    </div>
+                  `).join("")}
+                </div>
               </div>
-              <div class="flex justify-end gap-2 pt-3">
-                <button type="button" id="btnCancelUserModal" class="px-4 py-2 text-sm font-semibold text-slate-600">Cancelar</button>
-                <button type="submit" class="px-5 py-2 text-sm font-bold bg-[#236B88] text-white rounded-xl">Guardar Usuario</button>
+            </div>
+
+            <!-- ==================== PLANA 2 ==================== -->
+            <div class="print-page-2 p-6 sm:p-8 pt-5 border-t border-dashed border-slate-300 space-y-5">
+              <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                <span class="text-xs font-bold text-[#236B88]">${escapeHtml(comm.name)} — Reporte Ejecutivo (Cont.)</span>
+                <span class="text-[11px] text-slate-500">${FULL_MONTHS[selectedMonth]} ${selectedYear} · ANDREÜ Administración</span>
               </div>
-            </form>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 avoid-break">
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-white">
+                  <div class="flex items-center justify-between mb-1">
+                    <h3 class="text-xs font-extrabold text-[#236B88]">Evolución de Morosidad (%)</h3>
+                    <span class="px-2 py-0.5 rounded bg-sky-100 text-[#1D5B74] text-xs font-black">${report.morosidadActual}% Actual</span>
+                  </div>
+                  ${renderMorosidadChartSvg(report.morosidadHistorica, selectedMonth)}
+                </div>
+
+                <div class="space-y-3">
+                  <div class="p-3 rounded-xl border border-slate-200 bg-white">
+                    <div class="flex items-center justify-between mb-1.5">
+                      <h3 class="text-xs font-extrabold text-rose-700">Multas del Mes (${report.multasPorcentaje}% Unidades)</h3>
+                      <span class="text-[9.5px] text-slate-400">Reporte estadístico anónimo</span>
+                    </div>
+                    <div class="space-y-1.5">
+                      ${(report.multasFrecuentes || []).map(mf => `
+                        <div>
+                          <div class="flex justify-between text-[10.5px] font-medium text-slate-700">
+                            <span>${escapeHtml(mf.causa)}</span>
+                            <span class="font-bold text-rose-700">${mf.porcentaje}%</span>
+                          </div>
+                          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-0.5">
+                            <div class="h-full bg-rose-500 rounded-full" style="width: ${Math.min(100, mf.porcentaje)}%"></div>
+                          </div>
+                        </div>
+                      `).join("")}
+                    </div>
+                  </div>
+
+                  <div class="p-3 rounded-xl border border-slate-200 bg-white">
+                    <h3 class="text-xs font-extrabold text-[#236B88] mb-1.5">Uso Frecuente de Espacios Comunes</h3>
+                    <div class="space-y-1.5">
+                      ${(report.espaciosComunes || []).map(ec => `
+                        <div>
+                          <div class="flex justify-between text-[10.5px] font-medium text-slate-700">
+                            <span>${escapeHtml(ec.nombre)} (${ec.usos} reservas)</span>
+                            <span class="font-bold text-[#236B88]">${ec.porcentaje}%</span>
+                          </div>
+                          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-0.5">
+                            <div class="h-full bg-[#539EB0] rounded-full" style="width: ${Math.min(100, ec.porcentaje)}%"></div>
+                          </div>
+                        </div>
+                      `).join("")}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              ${(report.galeriaQr && report.galeriaQr.length > 0) ? `
+                <div class="avoid-break">
+                  <h2 class="text-xs font-extrabold text-[#236B88] uppercase tracking-wider mb-2">Respaldos Visuales, Documentos y Accesos QR</h2>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    ${report.galeriaQr.map(g => `
+                      <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center gap-3">
+                        ${g.imagen ? `<img src="${g.imagen}" class="h-14 w-16 object-cover rounded-lg border border-slate-200 shrink-0" />` : ""}
+                        <div class="flex-1 min-w-0">
+                          <span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#539EB0]/15 text-[#1D5B74]">${escapeHtml(g.seccion)}</span>
+                          <div class="text-xs font-bold text-slate-800 truncate mt-0.5">${escapeHtml(g.titulo)}</div>
+                          <p class="text-[10px] text-slate-600 line-clamp-2">${escapeHtml(g.descripcion || '')}</p>
+                          ${g.link ? `<a href="${escapeHtml(g.link)}" target="_blank" class="text-[9.5px] text-[#236B88] underline truncate block mt-0.5">${escapeHtml(g.link)}</a>` : ""}
+                        </div>
+                        ${(g.mostrarQr && g.link) ? `<img src="${getQrImageUrl(g.link, 85)}" alt="QR" class="h-14 w-14 rounded border border-slate-200 bg-white p-0.5 shrink-0" />` : ""}
+                      </div>
+                    `).join("")}
+                  </div>
+                </div>
+              ` : ""}
+
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2 avoid-break">
+                <h2 class="text-xs font-extrabold text-[#236B88] uppercase tracking-wider">Normativa a Recordar — Ley N° 21.442 de Copropiedad Inmobiliaria</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  ${selectedLaws.map(law => `
+                    <div class="p-2.5 rounded-lg bg-white border border-slate-200/80">
+                      <div class="text-[11px] font-bold text-slate-800">${law.articulo}</div>
+                      <p class="text-[10px] text-slate-600 mt-0.5 leading-snug">${law.texto}</p>
+                    </div>
+                  `).join("")}
+                </div>
+                ${report.normativaManual ? `
+                  <div class="p-2.5 rounded-lg bg-amber-50/80 border border-amber-200 text-[10.5px] text-amber-900">
+                    <strong>Nota de Administración:</strong> ${escapeHtml(report.normativaManual)}
+                  </div>
+                ` : ""}
+              </div>
+
+              <div class="p-4 rounded-2xl bg-gradient-to-r from-[#236B88] to-[#539EB0] text-white flex items-center justify-between gap-4 avoid-break">
+                <div class="space-y-1">
+                  <h3 class="text-base font-extrabold">¿Tienes algún requerimiento?</h3>
+                  <p class="text-xs text-white/90">Contáctanos directamente al canal exclusivo de <strong>${escapeHtml(comm.name)}</strong> para solicitudes, sugerencias o consultas administrativas.</p>
+                  <div class="pt-1.5">
+                    <a href="${mailtoHref}" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white text-[#1D5B74] font-bold text-xs shadow-sm hover:bg-slate-100 transition">
+                      ✉ Escribir a ${escapeHtml(comm.email)}
+                    </a>
+                  </div>
+                </div>
+                <div class="flex flex-col items-center bg-white p-2 rounded-xl shrink-0">
+                  <img src="${contactQr}" alt="QR Contacto" class="h-16 w-16" />
+                  <span class="text-[9px] font-bold text-slate-700 mt-1">Escanear Correo</span>
+                </div>
+              </div>
+            </div>
+
           </div>
         </div>
-      ` : '';
-
-      // MODAL COMUNIDAD
-      const commModalHtml = state.communityModal ? `
-        <div class="no-print fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4">
-          <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
-            <h3 class="text-lg font-extrabold text-[#236B88] mb-4">
-              ${state.communityModal.isNew ? 'Nueva Comunidad Residencial' : 'Editar Comunidad'}
-            </h3>
-            <form id="saveCommForm" class="space-y-3">
-              <input type="text" id="cName" required placeholder="Nombre comunidad" value="${escapeHtml(state.communityModal.data.name)}" class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2" />
-              <input type="text" id="cAddr" placeholder="Dirección" value="${escapeHtml(state.communityModal.data.address)}" class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2" />
-              <div class="grid grid-cols-2 gap-2">
-                <input type="number" id="cUnits" min="1" value="${state.communityModal.data.units}" class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2" />
-                <input type="email" id="cEmail" required value="${escapeHtml(state.communityModal.data.email)}" class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2" />
-              </div>
-              <div class="flex justify-end gap-2 pt-3">
-                <button type="button" id="btnCancelCommModal" class="px-4 py-2 text-sm font-semibold text-slate-600">Cancelar</button>
-                <button type="submit" class="px-5 py-2 text-sm font-bold bg-[#236B88] text-white rounded-xl">Guardar</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      ` : '';
-
-      root.innerHTML = `${toastHtml}${headerHtml}${mainHtml}${userModalHtml}${commModalHtml}`;
-      bindEvents();
+      `;
     }
 
-    function bindEvents() {
-      const btnLogout = document.getElementById('btnLogout');
-      if (btnLogout) btnLogout.onclick = () => { state.currentUserId = null; render(); };
+    // =========================================================================
+    // VISTA 3: GESTIÓN DE USUARIOS Y PERMISOS
+    // =========================================================================
+    function renderUsersView() {
+      return `
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+              <h2 class="text-base font-bold text-slate-800">${editingUserId ? 'Modificar Usuario' : 'Asignar Nuevo Usuario'}</h2>
+              <form id="user-crud-form" class="space-y-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Nombre Completo</label>
+                  <input type="text" id="uf-name" required value="${escapeHtml(userForm.name)}" placeholder="Ej: Juan Pérez" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Correo de Acceso</label>
+                  <input type="email" id="uf-email" required value="${escapeHtml(userForm.email)}" placeholder="usuario@andreu.cl" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Contraseña</label>
+                  <input type="text" id="uf-password" required value="${escapeHtml(userForm.password)}" placeholder="Clave de acceso" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Perfil / Rol</label>
+                  <select id="uf-role" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold">
+                    <option value="SUPER_ADMIN" ${userForm.role === 'SUPER_ADMIN' ? 'selected' : ''}>Super Administrador (Acceso Total)</option>
+                    <option value="ADMIN_COMUNIDAD" ${userForm.role === 'ADMIN_COMUNIDAD' ? 'selected' : ''}>Administrador de Comunidad (Edición)</option>
+                    <option value="COMITE_LECTURA" ${userForm.role === 'COMITE_LECTURA' ? 'selected' : ''}>Comité de Administración (Solo Lectura)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Comunidades Asignadas</label>
+                  <div class="space-y-1.5 max-h-36 overflow-y-auto p-2.5 rounded-xl border border-slate-200 bg-slate-50">
+                    ${appState.communities.map(c => `
+                      <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                        <input type="checkbox" class="uf-comm-cb" value="${c.id}" ${userForm.role === 'SUPER_ADMIN' || (userForm.communities || []).includes(c.id) ? 'checked' : ''} ${userForm.role === 'SUPER_ADMIN' ? 'disabled' : ''} />
+                        <span>${escapeHtml(c.name)}</span>
+                      </label>
+                    `).join("")}
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 pt-2">
+                  <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-[#236B88] hover:bg-[#1a5269] text-white text-xs font-bold cursor-pointer">
+                    ${editingUserId ? 'Guardar Cambios' : 'Crear Usuario'}
+                  </button>
+                  ${editingUserId ? `
+                    <button type="button" id="btn-cancel-edit-user" class="py-2.5 px-3 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+                      Cancelar
+                    </button>
+                  ` : ""}
+                </div>
+              </form>
+            </section>
 
-      const btnDownloadJson = document.getElementById('btnDownloadJson');
-      if (btnDownloadJson) btnDownloadJson.onclick = downloadJsonBackup;
+            <section class="lg:col-span-2 space-y-6">
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <h2 class="text-base font-bold text-slate-800 mb-3">Usuarios Registrados en el Portal (${appState.users.length})</h2>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-xs">
+                    <thead>
+                      <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-left">
+                        <th class="py-2.5 px-3 font-bold">Usuario</th>
+                        <th class="py-2.5 px-3 font-bold">Rol</th>
+                        <th class="py-2.5 px-3 font-bold">Comunidades</th>
+                        <th class="py-2.5 px-3 font-bold">Estado</th>
+                        <th class="py-2.5 px-3 font-bold text-right">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      ${appState.users.map(u => {
+                        const commNames = (u.role === "SUPER_ADMIN" || (u.communities || []).includes("ALL"))
+                          ? "Todas las comunidades"
+                          : appState.communities.filter(c => (u.communities || []).includes(c.id)).map(c => c.name).join(", ") || "Ninguna";
+                        return `
+                          <tr class="hover:bg-slate-50">
+                            <td class="py-2.5 px-3">
+                              <div class="font-bold text-slate-800">${escapeHtml(u.name)}</div>
+                              <div class="text-[11px] text-slate-500">${escapeHtml(u.email)}</div>
+                            </td>
+                            <td class="py-2.5 px-3">
+                              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-[#1D5B74] border border-sky-200">
+                                ${u.role}
+                              </span>
+                            </td>
+                            <td class="py-2.5 px-3 text-[11px] text-slate-600 max-w-[180px] truncate">${escapeHtml(commNames)}</td>
+                            <td class="py-2.5 px-3">
+                              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${u.active ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+                                ${u.active ? 'Activo' : 'Suspendido'}
+                              </span>
+                            </td>
+                            <td class="py-2.5 px-3 text-right space-x-1.5">
+                              <button data-edit-user="${u.id}" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">Editar</button>
+                              ${u.id !== currentUser.id ? `
+                                <button data-toggle-user="${u.id}" class="px-2 py-1 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 font-semibold cursor-pointer">${u.active ? 'Suspender' : 'Activar'}</button>
+                                <button data-del-user="${u.id}" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold cursor-pointer">Eliminar</button>
+                              ` : ""}
+                            </td>
+                          </tr>
+                        `;
+                      }).join("")}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
 
-      const btnPrintPdf = document.getElementById('btnPrintPdf');
-      if (btnPrintPdf) btnPrintPdf.onclick = () => {
-        state.activeMode = 'report';
-        render();
-        setTimeout(() => window.print(), 200);
-      };
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <h3 class="text-sm font-bold text-slate-800 mb-2">Bitácora de Seguridad y Cambios Recientes</h3>
+                <div class="space-y-1.5 max-h-48 overflow-y-auto text-xs">
+                  ${(appState.auditLog || []).map(log => `
+                    <div class="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                      <span class="text-slate-700"><strong>${escapeHtml(log.user)}</strong>: ${escapeHtml(log.action)}</span>
+                      <span class="text-[10px] text-slate-400 shrink-0 ml-2">${escapeHtml(log.date)}</span>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+            </section>
+          </div>
+        </main>
+      `;
+    }
 
-      const logoInput = document.getElementById('logoFileInput');
-      if (logoInput) logoInput.onchange = (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          state.customLogoUrl = reader.result;
-          showToast('Logotipo actualizado.');
+    // =========================================================================
+    // RENDER PRINCIPAL Y EVENTOS
+    // =========================================================================
+    function render() {
+      const root = document.getElementById("app");
+      if (!currentUser) {
+        root.innerHTML = renderLoginView();
+        bindLoginEvents();
+        return;
+      }
+
+      const visibleCommunities = getVisibleCommunities();
+      const comm = getCurrentCommunity();
+      const report = getCurrentReport(comm);
+
+      if (!currentUser.permissions?.editReports && activeTab === "editor") {
+        activeTab = "dashboard";
+      }
+
+      let contentHtml = "";
+      if (activeTab === "dashboard") contentHtml = renderDashboardView(visibleCommunities, comm, report);
+      else if (activeTab === "editor") contentHtml = renderEditorView(comm, report);
+      else if (activeTab === "users") contentHtml = renderUsersView();
+      else contentHtml = renderReportView(comm, report);
+
+      root.innerHTML = `
+        <div class="min-h-screen flex flex-col">
+          ${renderTopBar(visibleCommunities)}
+          <div class="flex-1">${contentHtml}</div>
+        </div>
+      `;
+      bindAppEvents(comm, report);
+    }
+
+    function bindLoginEvents() {
+      const form = document.getElementById("login-form");
+      if (!form) return;
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const email = document.getElementById("login-email").value.trim().toLowerCase();
+        const pass = document.getElementById("login-password").value;
+        const found = appState.users.find(u => u.email.toLowerCase() === email && u.password === pass);
+        if (!found) {
+          loginError = "Credenciales incorrectas. Verifique su correo y contraseña.";
           render();
-        };
-        reader.readAsDataURL(file);
-      };
+          return;
+        }
+        if (!found.active) {
+          loginError = "Esta cuenta se encuentra suspendida. Contacte al administrador.";
+          render();
+          return;
+        }
+        loginError = "";
+        currentUser = found;
+        activeTab = "dashboard";
+        saveToFirebase("Inicio de sesión en el portal");
+      });
+    }
 
-      const commSelect = document.getElementById('commSelect');
-      if (commSelect) commSelect.onchange = (e) => { state.selectedCommunityId = e.target.value; render(); };
+    function readImageFile(file, callback) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => callback(ev.target.result);
+      reader.readAsDataURL(file);
+    }
 
-      const monthSelect = document.getElementById('monthSelect');
-      if (monthSelect) monthSelect.onchange = (e) => { state.selectedMonth = Number(e.target.value); render(); };
-
-      const yearSelect = document.getElementById('yearSelect');
-      if (yearSelect) yearSelect.onchange = (e) => { state.selectedYear = Number(e.target.value); render(); };
-
-      document.querySelectorAll('.mode-btn').forEach(btn => {
-        btn.onclick = () => { state.activeMode = btn.dataset.mode; render(); };
+    function bindAppEvents(comm, report) {
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeTab = btn.dataset.tab;
+          render();
+        });
       });
 
-      const btnGoReport = document.getElementById('btnGoReport');
-      if (btnGoReport) btnGoReport.onclick = () => { state.activeMode = 'report'; render(); };
-
-      // Mantenciones
-      document.querySelectorAll('.maint-cell').forEach(btn => {
-        btn.onclick = () => {
-          const rowId = btn.dataset.maintRow;
-          const mIdx = Number(btn.dataset.maintMonth);
-          const order = ['ok', 'no', 'prog', ''];
-          const comm = getCurrentCommunity();
-          const row = comm.maintenanceSchedule.find(r => r.id === rowId);
-          if (row) {
-            const cur = row.months[mIdx] || '';
-            row.months[mIdx] = order[(order.indexOf(cur) + 1) % order.length];
-            saveCommunityCloud(comm);
-            render();
-          }
-        };
+      document.querySelectorAll(".scope-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          dashboardScope = btn.dataset.scope;
+          render();
+        });
       });
 
-      const addMaintForm = document.getElementById('addMaintForm');
-      if (addMaintForm) addMaintForm.onsubmit = (e) => {
-        e.preventDefault();
-        const val = document.getElementById('newMaintInput').value.trim();
-        if (!val) return;
-        const comm = getCurrentCommunity();
-        comm.maintenanceSchedule.push({ id: `m-${Date.now()}`, name: val, months: Array(12).fill('prog') });
-        saveCommunityCloud(comm);
-        showToast('Ítem agregado al cronograma.');
+      document.querySelectorAll("[data-select-comm-dash]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedCommunityId = btn.dataset.selectCommDash;
+          dashboardScope = "community";
+          render();
+        });
+      });
+
+      document.getElementById("select-community")?.addEventListener("change", (e) => {
+        selectedCommunityId = e.target.value;
         render();
-      };
-
-      // Novedades
-      const addNewsForm = document.getElementById('addNewsForm');
-      if (addNewsForm) addNewsForm.onsubmit = (e) => {
-        e.preventDefault();
-        const title = document.getElementById('newsTitleInput').value.trim();
-        if (!title) return;
-        const category = document.getElementById('newsCatInput').value;
-        const detail = document.getElementById('newsDetailInput').value.trim();
-        updateMonthRecord(prev => ({
-          ...prev,
-          news: [...(prev.news || []), { id: `n-${Date.now()}`, title, category, detail }]
-        }));
-      };
-
-      document.querySelectorAll('.btn-del-news').forEach(btn => {
-        btn.onclick = () => {
-          const id = btn.dataset.delNews;
-          updateMonthRecord(prev => ({ ...prev, news: (prev.news || []).filter(n => n.id !== id) }));
-        };
+      });
+      document.getElementById("select-month")?.addEventListener("change", (e) => {
+        selectedMonth = Number(e.target.value);
+        render();
+      });
+      document.getElementById("select-year")?.addEventListener("change", (e) => {
+        selectedYear = Number(e.target.value);
+        render();
+      });
+      document.getElementById("btn-print")?.addEventListener("click", () => {
+        activeTab = "report";
+        render();
+        setTimeout(() => window.print(), 250);
+      });
+      document.getElementById("btn-logout")?.addEventListener("click", () => {
+        currentUser = null;
+        render();
       });
 
-      // Ley 21.442
-      document.querySelectorAll('.btn-toggle-law').forEach(btn => {
-        btn.onclick = () => {
-          const id = btn.dataset.lawId;
-          updateMonthRecord(prev => {
-            const list = prev.selectedLaws || [];
-            return { ...prev, selectedLaws: list.includes(id) ? list.filter(x => x !== id) : [...list, id] };
+      if (activeTab === "editor" && comm && report) {
+        document.getElementById("upload-logo")?.addEventListener("change", (e) => {
+          readImageFile(e.target.files[0], (dataUrl) => {
+            customLogoDataUrl = dataUrl;
+            render();
           });
-        };
-      });
+        });
 
-      const customLawTextarea = document.getElementById('customLawTextarea');
-      if (customLawTextarea) customLawTextarea.onchange = (e) => {
-        updateMonthRecord({ customLawNote: e.target.value });
-      };
+        document.getElementById("btn-add-community")?.addEventListener("click", () => {
+          const newId = "com-" + Date.now();
+          appState.communities.push({
+            id: newId,
+            name: "Nueva Comunidad Residencial",
+            address: "Dirección del Condominio",
+            units: 80,
+            email: "requerimientos.comunidad@andreu.cl",
+            maintenanceItems: [
+              { id: "m1", name: "Ascensores", schedule: Array(12).fill("sched") },
+              { id: "m2", name: "Sistema de impulsión agua potable", schedule: Array(12).fill("sched") },
+              { id: "m3", name: "Control de plagas", schedule: Array(12).fill("sched") }
+            ],
+            reports: {}
+          });
+          selectedCommunityId = newId;
+          saveToFirebase("Creación de nueva comunidad residencial");
+        });
 
-      // Multas
-      const addFineForm = document.getElementById('addFineForm');
-      if (addFineForm) addFineForm.onsubmit = (e) => {
-        e.preventDefault();
-        const reason = document.getElementById('fineReasonInput').value.trim();
-        const count = Number(document.getElementById('fineCountInput').value) || 1;
-        if (!reason) return;
-        updateMonthRecord(prev => ({
-          ...prev,
-          fines: [...(prev.fines || []), { id: `f-${Date.now()}`, reason, count }]
-        }));
-      };
+        ["comm-name", "comm-address", "comm-units", "comm-email"].forEach(id => {
+          document.getElementById(id)?.addEventListener("change", (e) => {
+            if (id === "comm-name") comm.name = e.target.value;
+            if (id === "comm-address") comm.address = e.target.value;
+            if (id === "comm-units") comm.units = Number(e.target.value) || 0;
+            if (id === "comm-email") comm.email = e.target.value;
+            saveToFirebase(`Actualización ficha ${comm.name}`);
+          });
+        });
 
-      // Morosidad
-      const morosidadInput = document.getElementById('morosidadInput');
-      if (morosidadInput) morosidadInput.onchange = (e) => {
-        updateMonthRecord({ morosidadPercent: Number(e.target.value) || 0 });
-      };
+        document.getElementById("btn-add-maint")?.addEventListener("click", () => {
+          comm.maintenanceItems.push({
+            id: "m-" + Date.now(),
+            name: "Nueva Mantención Preventiva",
+            schedule: Array(12).fill("sched")
+          });
+          saveToFirebase(`Nuevo ítem de mantención en ${comm.name}`);
+        });
 
-      const prevMorosidadInput = document.getElementById('prevMorosidadInput');
-      if (prevMorosidadInput) prevMorosidadInput.onchange = (e) => {
-        updateMonthRecord({ previousMorosidadPercent: Number(e.target.value) || 0 });
-      };
+        document.querySelectorAll("[data-maint-name]").forEach(inp => {
+          inp.addEventListener("change", (e) => {
+            const idx = Number(inp.dataset.maintName);
+            comm.maintenanceItems[idx].name = e.target.value;
+            saveToFirebase();
+          });
+        });
 
-      // Espacios Comunes
-      const addAreaForm = document.getElementById('addAreaForm');
-      if (addAreaForm) addAreaForm.onsubmit = (e) => {
-        e.preventDefault();
-        const name = document.getElementById('areaNameInput').value.trim();
-        const uses = Number(document.getElementById('areaUsesInput').value) || 0;
-        if (!name) return;
-        updateMonthRecord(prev => ({
-          ...prev,
-          commonAreas: [...(prev.commonAreas || []), { id: `ca-${Date.now()}`, name, uses }]
-        }));
-      };
+        document.querySelectorAll("[data-toggle-maint]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const [rIdx, mIdx] = btn.dataset.toggleMaint.split("-").map(Number);
+            const order = ["sched", "done", "pending", "na"];
+            const cur = comm.maintenanceItems[rIdx].schedule[mIdx] || "na";
+            const next = order[(order.indexOf(cur) + 1) % order.length];
+            comm.maintenanceItems[rIdx].schedule[mIdx] = next;
+            saveToFirebase();
+          });
+        });
 
-      // Usuarios (Modal Asignar / Modificar / Eliminar)
-      const btnOpenNewUser = document.getElementById('btnOpenNewUser');
-      if (btnOpenNewUser) btnOpenNewUser.onclick = () => {
-        state.editingUserModal = {
-          isNew: true,
-          data: {
-            id: `usr-${Date.now()}`,
-            name: '',
-            email: '',
-            password: '123',
-            position: 'Administrador de Comunidad',
-            role: 'community_admin',
-            status: 'active',
-            allCommunities: false,
-            assignedCommunities: [state.communities[0]?.id].filter(Boolean),
-            permissions: { ...ROLE_PRESETS.community_admin.defaultPermissions },
-            lastAccess: 'Nuevo usuario'
-          }
-        };
-        render();
-      };
+        document.querySelectorAll("[data-del-maint]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            comm.maintenanceItems.splice(Number(btn.dataset.delMaint), 1);
+            saveToFirebase();
+          });
+        });
 
-      document.querySelectorAll('.btn-edit-user').forEach(btn => {
-        btn.onclick = () => {
-          const u = state.users.find(x => x.id === btn.dataset.editUser);
-          if (u) {
-            state.editingUserModal = { isNew: false, data: { ...u, assignedCommunities: [...u.assignedCommunities] } };
-            render();
-          }
-        };
-      });
+        document.getElementById("btn-add-novedad")?.addEventListener("click", () => {
+          report.novedades.push({
+            id: "nov-" + Date.now(),
+            titulo: "Nueva gestión del período",
+            detalle: "Detalle de los trabajos o novedades comunicadas a los residentes.",
+            imagen: "",
+            link: "",
+            mostrarQr: false
+          });
+          saveToFirebase();
+        });
 
-      document.querySelectorAll('.btn-del-user').forEach(btn => {
-        btn.onclick = () => {
-          const id = btn.dataset.delUser;
-          if (id === state.currentUserId) {
-            showToast('No puedes eliminar tu propia sesión.');
-            return;
-          }
-          state.users = state.users.filter(u => u.id !== id);
-          deleteUserCloud(id);
-          showToast('Usuario eliminado.');
-          render();
-        };
-      });
+        document.querySelectorAll("[data-nov-field]").forEach(el => {
+          el.addEventListener("change", (e) => {
+            const [idx, field] = el.dataset.novField.split("-");
+            report.novedades[Number(idx)][field] = e.target.value;
+            saveToFirebase();
+          });
+        });
 
-      const btnCancelUserModal = document.getElementById('btnCancelUserModal');
-      if (btnCancelUserModal) btnCancelUserModal.onclick = () => { state.editingUserModal = null; render(); };
+        document.querySelectorAll("[data-nov-img]").forEach(inp => {
+          inp.addEventListener("change", (e) => {
+            const idx = Number(inp.dataset.novImg);
+            readImageFile(e.target.files[0], (dataUrl) => {
+              report.novedades[idx].imagen = dataUrl;
+              saveToFirebase();
+            });
+          });
+        });
 
-      const saveUserForm = document.getElementById('saveUserForm');
-      if (saveUserForm) saveUserForm.onsubmit = (e) => {
-        e.preventDefault();
-        const role = document.getElementById('uRole').value;
-        const checkedComms = Array.from(document.querySelectorAll('input[name="uComms"]:checked')).map(el => el.value);
-        const updated = {
-          ...state.editingUserModal.data,
-          name: document.getElementById('uName').value.trim(),
-          email: document.getElementById('uEmail').value.trim().toLowerCase(),
-          position: document.getElementById('uPos').value.trim(),
-          password: document.getElementById('uPass').value,
-          role,
-          status: document.getElementById('uStatus').value,
-          allCommunities: role === 'super_admin',
-          assignedCommunities: role === 'super_admin' ? state.communities.map(c => c.id) : checkedComms,
-          permissions: { ...ROLE_PRESETS[role].defaultPermissions }
-        };
-        if (state.editingUserModal.isNew) {
-          state.users.push(updated);
-        } else {
-          state.users = state.users.map(u => u.id === updated.id ? updated : u);
-        }
-        saveUserCloud(updated);
-        state.editingUserModal = null;
-        showToast('Usuario guardado y sincronizado.');
-        render();
-      };
+        document.querySelectorAll("[data-nov-qr]").forEach(cb => {
+          cb.addEventListener("change", (e) => {
+            report.novedades[Number(cb.dataset.novQr)].mostrarQr = e.target.checked;
+            saveToFirebase();
+          });
+        });
 
-      // Modal Comunidad
-      const btnNewComm = document.getElementById('btnNewComm');
-      if (btnNewComm) btnNewComm.onclick = () => {
-        state.communityModal = {
-          isNew: true,
-          data: { id: `com-${Date.now()}`, name: '', address: '', units: 100, email: 'administracion@andreuadmin.cl' }
-        };
-        render();
-      };
+        document.querySelectorAll("[data-del-nov]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            report.novedades.splice(Number(btn.dataset.delNov), 1);
+            saveToFirebase();
+          });
+        });
 
-      const btnEditComm = document.getElementById('btnEditComm');
-      if (btnEditComm) btnEditComm.onclick = () => {
-        const c = getCurrentCommunity();
-        state.communityModal = { isNew: false, data: { ...c } };
-        render();
-      };
+        document.getElementById("input-multas-pct")?.addEventListener("change", (e) => {
+          report.multasPorcentaje = Number(e.target.value) || 0;
+          saveToFirebase();
+        });
+        document.getElementById("btn-add-multa")?.addEventListener("click", () => {
+          report.multasFrecuentes.push({ id: "mf-" + Date.now(), causa: "Infracción al reglamento interno", porcentaje: 10 });
+          saveToFirebase();
+        });
+        document.querySelectorAll("[data-multa-causa]").forEach(inp => {
+          inp.addEventListener("change", (e) => {
+            report.multasFrecuentes[Number(inp.dataset.multaCausa)].causa = e.target.value;
+            saveToFirebase();
+          });
+        });
+        document.querySelectorAll("[data-multa-pct]").forEach(inp => {
+          inp.addEventListener("change", (e) => {
+            report.multasFrecuentes[Number(inp.dataset.multaPct)].porcentaje = Number(e.target.value) || 0;
+            saveToFirebase();
+          });
+        });
+        document.querySelectorAll("[data-del-multa]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            report.multasFrecuentes.splice(Number(btn.dataset.delMulta), 1);
+            saveToFirebase();
+          });
+        });
 
-      const btnCancelCommModal = document.getElementById('btnCancelCommModal');
-      if (btnCancelCommModal) btnCancelCommModal.onclick = () => { state.communityModal = null; render(); };
+        document.getElementById("input-morosidad-actual")?.addEventListener("change", (e) => {
+          const val = Number(e.target.value) || 0;
+          report.morosidadActual = val;
+          if (!report.morosidadHistorica) report.morosidadHistorica = Array(12).fill(0);
+          report.morosidadHistorica[selectedMonth] = val;
+          saveToFirebase();
+        });
 
-      const saveCommForm = document.getElementById('saveCommForm');
-      if (saveCommForm) saveCommForm.onsubmit = (e) => {
-        e.preventDefault();
-        const cData = {
-          ...state.communityModal.data,
-          name: document.getElementById('cName').value.trim(),
-          address: document.getElementById('cAddr').value.trim(),
-          units: Number(document.getElementById('cUnits').value) || 80,
-          email: document.getElementById('cEmail').value.trim()
-        };
-        if (state.communityModal.isNew) {
-          cData.maintenanceSchedule = INITIAL_COMMUNITIES[0].maintenanceSchedule.map((m, i) => ({ ...m, id: `nm-${i}-${Date.now()}` }));
-          cData.records = {};
-          state.communities.push(cData);
-          state.selectedCommunityId = cData.id;
-        } else {
-          state.communities = state.communities.map(c => c.id === cData.id ? cData : c);
-        }
-        saveCommunityCloud(cData);
-        state.communityModal = null;
-        showToast('Comunidad guardada.');
-        render();
-      };
-    }
+        document.getElementById("btn-add-espacio")?.addEventListener("click", () => {
+          report.espaciosComunes.push({ id: "ec-" + Date.now(), nombre: "Nuevo Espacio Común", usos: 5, porcentaje: 10 });
+          saveToFirebase();
+        });
+        document.querySelectorAll("[data-ec-nombre]").forEach(inp => {
+          inp.addEventListener("change", (e) => {
+            report.espaciosComunes[Number(inp.dataset.ecNombre)].nombre = e.target.value;
+            saveToFirebase();
+          });
+        });
+        document.querySelectorAll("[data-ec-usos]").forEach(inp => {
+          inp.addEventListener("change", (e) => {
+            report.espaciosComunes[Number(inp.dataset.ecUsos)].usos = Number(e.target.value) || 0;
+            saveToFirebase();
+          });
+        });
+        document.querySelectorAll("[data-ec-pct]").forEach(inp => {
+          inp.addEventListener("change", (e) => {
+            report.espaciosComunes[Number(inp.dataset.ecPct)].porcentaje = Number(e.target.value) || 0;
+            saveToFirebase();
+          });
+        });
+        document.querySelectorAll("[data-del-ec]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            report.espaciosComunes.splice(Number(btn.dataset.delEc), 1);
+            saveToFirebase();
+          });
+        });
 
-    // Inicializar Firebase Auth + Firestore Realtime Listeners
-    async function initCloud() {
-      try {
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-      } catch (err) {
-        state.cloudStatus = 'error';
-        render();
+        document.getElementById("btn-add-galeria")?.addEventListener("click", () => {
+          if (!report.galeriaQr) report.galeriaQr = [];
+          report.galeriaQr.push({
+            id: "gal-" + Date.now(),
+            titulo: "Documento / Respaldo Visual",
+            seccion: "Comunidad",
+            descripcion: "Escanea el código QR para revisar el documento en línea.",
+            imagen: "",
+            link: "https://andreu.cl",
+            mostrarQr: true
+          });
+          saveToFirebase();
+        });
+
+        document.querySelectorAll("[data-gal-field]").forEach(el => {
+          el.addEventListener("change", (e) => {
+            const [idx, field] = el.dataset.galField.split("-");
+            report.galeriaQr[Number(idx)][field] = e.target.value;
+            saveToFirebase();
+          });
+        });
+        document.querySelectorAll("[data-gal-img]").forEach(inp => {
+          inp.addEventListener("change", (e) => {
+            const idx = Number(inp.dataset.galImg);
+            readImageFile(e.target.files[0], (dataUrl) => {
+              report.galeriaQr[idx].imagen = dataUrl;
+              saveToFirebase();
+            });
+          });
+        });
+        document.querySelectorAll("[data-gal-qr]").forEach(cb => {
+          cb.addEventListener("change", (e) => {
+            report.galeriaQr[Number(cb.dataset.galQr)].mostrarQr = e.target.checked;
+            saveToFirebase();
+          });
+        });
+        document.querySelectorAll("[data-del-gal]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            report.galeriaQr.splice(Number(btn.dataset.delGal), 1);
+            saveToFirebase();
+          });
+        });
+
+        document.querySelectorAll("[data-ley-id]").forEach(cb => {
+          cb.addEventListener("change", (e) => {
+            const id = cb.dataset.leyId;
+            const list = report.normativaSeleccionada || [];
+            if (e.target.checked && !list.includes(id)) list.push(id);
+            else if (!e.target.checked) report.normativaSeleccionada = list.filter(x => x !== id);
+            saveToFirebase();
+          });
+        });
+        document.getElementById("input-normativa-manual")?.addEventListener("change", (e) => {
+          report.normativaManual = e.target.value;
+          saveToFirebase();
+        });
       }
 
-      onAuthStateChanged(auth, (fbUser) => {
-        state.firebaseUser = fbUser;
-        if (!fbUser) return;
-
-        onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'andreu_users'), (snap) => {
-          state.cloudStatus = 'connected';
-          if (snap.empty && !seeded.users) {
-            seeded.users = true;
-            INITIAL_USERS.forEach(u => saveUserCloud(u));
-          } else if (!snap.empty) {
-            state.users = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          }
+      if (activeTab === "users") {
+        document.getElementById("uf-role")?.addEventListener("change", (e) => {
+          userForm.role = e.target.value;
+          userForm.name = document.getElementById("uf-name").value;
+          userForm.email = document.getElementById("uf-email").value;
+          userForm.password = document.getElementById("uf-password").value;
           render();
         });
 
-        onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'andreu_communities'), (snap) => {
-          state.cloudStatus = 'connected';
-          if (snap.empty && !seeded.communities) {
-            seeded.communities = true;
-            INITIAL_COMMUNITIES.forEach(c => saveCommunityCloud(c));
-          } else if (!snap.empty) {
-            state.communities = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        document.getElementById("user-crud-form")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const name = document.getElementById("uf-name").value.trim();
+          const email = document.getElementById("uf-email").value.trim();
+          const password = document.getElementById("uf-password").value.trim();
+          const role = document.getElementById("uf-role").value;
+          const selectedComms = role === "SUPER_ADMIN"
+            ? ["ALL"]
+            : Array.from(document.querySelectorAll(".uf-comm-cb:checked")).map(cb => cb.value);
+
+          const permissions = {
+            editReports: role !== "COMITE_LECTURA",
+            manageUsers: role === "SUPER_ADMIN",
+            manageCommunities: role !== "COMITE_LECTURA",
+            exportPdf: true
+          };
+
+          if (editingUserId) {
+            const idx = appState.users.findIndex(u => u.id === editingUserId);
+            if (idx !== -1) {
+              appState.users[idx] = { ...appState.users[idx], name, email, password, role, communities: selectedComms, permissions };
+            }
+            editingUserId = null;
+            userForm = { name: "", email: "", password: "", role: "ADMIN_COMUNIDAD", active: true, communities: ["com-1"] };
+            saveToFirebase(`Modificación de usuario: ${email}`);
+          } else {
+            appState.users.push({
+              id: "u-" + Date.now(),
+              name,
+              email,
+              password,
+              role,
+              active: true,
+              communities: selectedComms,
+              permissions
+            });
+            userForm = { name: "", email: "", password: "", role: "ADMIN_COMUNIDAD", active: true, communities: ["com-1"] };
+            saveToFirebase(`Creación de usuario: ${email}`);
           }
+        });
+
+        document.getElementById("btn-cancel-edit-user")?.addEventListener("click", () => {
+          editingUserId = null;
+          userForm = { name: "", email: "", password: "", role: "ADMIN_COMUNIDAD", active: true, communities: ["com-1"] };
           render();
         });
-      });
+
+        document.querySelectorAll("[data-edit-user]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const u = appState.users.find(x => x.id === btn.dataset.editUser);
+            if (!u) return;
+            editingUserId = u.id;
+            userForm = { ...u };
+            render();
+          });
+        });
+
+        document.querySelectorAll("[data-toggle-user]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const u = appState.users.find(x => x.id === btn.dataset.toggleUser);
+            if (!u) return;
+            u.active = !u.active;
+            saveToFirebase(`Cambio de estado usuario ${u.email} a ${u.active ? 'Activo' : 'Suspendido'}`);
+          });
+        });
+
+        document.querySelectorAll("[data-del-user]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const u = appState.users.find(x => x.id === btn.dataset.delUser);
+            if (!u) return;
+            appState.users = appState.users.filter(x => x.id !== u.id);
+            saveToFirebase(`Eliminación de usuario ${u.email}`);
+          });
+        });
+      }
     }
 
     render();
-    initCloud();
+    initFirebaseSync();
   </script>
 </body>
 </html>
